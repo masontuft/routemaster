@@ -59,7 +59,9 @@ test("it makes a company, its owner and its services, in the new company and no 
 
     assert.strictEqual(exitCode, 0);
     assert.strictEqual(made.companyId, 2);
-    assert.deepStrictEqual((await Company.findBySlug(pool, "acme-lawn")), { id: 2, name: "Acme Lawn", slug: "acme-lawn" });
+    assert.deepStrictEqual((await Company.findBySlug(pool, "acme-lawn")), {
+        id: 2, name: "Acme Lawn", slug: "acme-lawn", phone: null,
+    });
     assert.deepStrictEqual((await Company.findById(pool, 2)).slug, "acme-lawn");
     assert.strictEqual(await Company.findBySlug(pool, "no-such-company"), null);
 

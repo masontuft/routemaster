@@ -102,6 +102,28 @@ test("the owner turns the option on and off from the settings page", async () =>
     assert.strictEqual(await AppSetting.allowsTentativeBooking(pool, 1), false);
 });
 
+test("the owner can save the company phone for Messenger messages", async () => {
+    const { agent } = await agentFor("owner");
+
+    const saved = await send(agent, "/admin/settings", "/admin/settings", {
+        companyPhone: "(208) 475-3348",
+    });
+
+    assert.match(saved.text, /Settings saved/);
+    assert.match(saved.text, /value="\(208\) 475-3348"/);
+    assert.strictEqual((await pool.query("SELECT phone FROM companies WHERE id = 1")).rows[0].phone, "(208) 475-3348");
+});
+
+test("the owner cannot save a company phone with too few digits", async () => {
+    const { agent } = await agentFor("owner");
+
+    const rejected = await send(agent, "/admin/settings", "/admin/settings", { companyPhone: "208-555" });
+
+    assert.strictEqual(rejected.status, 400);
+    assert.match(rejected.text, /10 to 15 digits/);
+    assert.strictEqual((await pool.query("SELECT phone FROM companies WHERE id = 1")).rows[0].phone, "(208) 475-3348");
+});
+
 test("a dispatcher, a customer and a signed-out visitor cannot reach the settings", async () => {
     const dispatcher = await agentFor("dispatcher");
     const customer = await agentFor("customer");

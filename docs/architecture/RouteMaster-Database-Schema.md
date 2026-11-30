@@ -27,6 +27,7 @@ RouteMaster Database Schema
 | `id` | `int4` | Primary |
 | `name` | `text` |  |
 | `slug` | `text` |  Unique |
+| `phone` | `text` | Nullable |
 | `created_at` | `timestamptz` |  |
 
 ## Table `users`

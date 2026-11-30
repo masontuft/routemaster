@@ -21,7 +21,7 @@ Routemaster is a partner app to Sprinkler Messenger. Messenger sends the texts, 
 
 ## Now
 
-- More variables for the Messenger message. Built: the dispatcher can edit the wording on the batch screen, with `{name}` and `{link}` filled in for each customer. Next: more placeholders, such as first name only, street address, area, the booking deadline and the company's name and phone number, with a small picker so a dispatcher does not have to remember the spelling. Routemaster fills them in, because it holds the customer data, so Messenger would receive each recipient's values next to `template` and `link` and rebuild the text on the phone. A placeholder with no value for a customer (no street address, say) needs a rule: leave a visible gap to fix, or fall back to a default. Unknown placeholders already stay as typed.
+- More variables for the Messenger message. Built: the dispatcher can edit the wording on the batch screen, with `{name}`, `{link}` and `{companyPhone}` filled in for each customer. Next: more placeholders, such as first name only, street address, area, the booking deadline and the company's name, with a small picker so a dispatcher does not have to remember the spelling. Routemaster fills them in, because it holds the customer data, so Messenger would receive each recipient's values next to `template` and `link` and rebuild the text on the phone. A placeholder with no value for a customer (no street address, say) needs a rule: leave a visible gap to fix, or fall back to a default. Unknown placeholders already stay as typed.
 
 ## Next
 

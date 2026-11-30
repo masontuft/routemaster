@@ -75,6 +75,7 @@ test("applies the real migrations in order and records them", async () => {
         "033_company_contract.sql",
         "034_create_audit_log.sql",
         "035_messenger_batch_restaged_from.sql",
+        "036_add_company_phone.sql",
     ]);
 
     const roles = await pool.query("SELECT name FROM roles ORDER BY id");

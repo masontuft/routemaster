@@ -78,7 +78,7 @@ Returns the batch and mints one magic link per customer at this moment. Raw magi
       "recipientId": 1001,
       "customerName": "Ann Lee",
       "phone": "+12085550101",
-      "message": "Hi Ann, schedule your sprinkler blowout here: https://<host>/l/<magic-token>"
+      "message": "Hi Ann, call (208) 475-3348 or schedule your sprinkler blowout here: https://<host>/l/<magic-token>"
     }
   ]
 }
@@ -101,6 +101,8 @@ A second fetch revokes the links the first fetch minted for the same recipients 
 ```
 
 `status` is one of `sent`, `failed`, `skipped`. Routemaster stores these on the batch so the dispatcher can see who was texted and retry the rest. "Sent" means Messenger handed the message to the phone's messaging system. It does not mean the customer received it.
+
+The message template supports `{name}`, `{link}` and `{companyPhone}`. The company phone is configured by the owner under Admin > Settings and is filled in when Messenger fetches the batch.
 
 ## Messenger app requirements
 

@@ -20,9 +20,17 @@ function toE164(phone) {
 }
 
 // One pass with a function, so a name that contains "{link}" or "$&" is inserted as plain text and never expanded.
-function messageFor(template, name, link) {
-    return template.replace(/\{(name|link)\}/g, (match, key) => {
-        return key === "name" ? name : link;
+function messageFor(template, name, link, companyPhone) {
+    return template.replace(/\{(name|link|companyPhone)\}/g, (match, key) => {
+        if (key === "name") {
+            return name;
+        }
+
+        if (key === "companyPhone") {
+            return companyPhone ?? "";
+        }
+
+        return link;
     });
 }
 
@@ -196,8 +204,10 @@ export async function stageFromLinkBatch(pool, companyId, linkBatchId, { created
 export async function fetchBatch(pool, token, origin) {
     return withTransaction(pool, async (client) => {
         const found = await client.query(
-            `SELECT id, message_template, link_days, created_by, fetch_expires_at, company_id
+            `SELECT messenger_batches.id, message_template, link_days, created_by, fetch_expires_at, company_id,
+                    companies.phone AS company_phone
              FROM messenger_batches
+             JOIN companies ON companies.id = messenger_batches.company_id
              WHERE token_hash = $1 AND fetch_expires_at > now()
              FOR UPDATE`,
             [hashToken(String(token))],
@@ -233,7 +243,7 @@ export async function fetchBatch(pool, token, origin) {
                 customerName: row.name,
                 phone: toE164(row.phone),
                 link: url,
-                message: messageFor(batch.message_template, row.name, url),
+                message: messageFor(batch.message_template, row.name, url, batch.company_phone),
             });
         }
 
