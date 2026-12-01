@@ -31,7 +31,9 @@ Scout and Autofix follow the `scout-agent` and `multi-agent-workflow` skills. Au
 ### Run settings
 
 These are the settings for the local Codex automations `Routemaster Scout` and `Routemaster Autofix`. Their prompts only
-point at this file and the skills, so change a setting here, not in the prompt.
+point at this file and the skills, so change a setting here, not in the prompt. Mason confirmed these values when the
+automations were set up (`ledger/codex_2026-11-30.md`). They settle the skills' `TODO (Mason)` defaults for this repo.
+When an automation's schedule changes, update it here in the same change.
 
 Scout (`scout-agent` skill):
 
@@ -46,7 +48,7 @@ Scout (`scout-agent` skill):
 Autofix (`multi-agent-workflow` and `github-issue-contract` skills):
 
 - Schedule: weekdays at 9:00 AM, 1:00 PM and 5:00 PM America/Boise.
-- Handles at most one issue or one review round per run.
+- Handles at most one issue or one review round per run. This replaces the skill's default of up to 2 drafts per run.
 - Takes no new issue while 5 or more Autofix drafts are open.
 - Includes its ledger entry in each draft pull request.
 - Never adds `agent-ready`, marks a pull request ready, or merges.
