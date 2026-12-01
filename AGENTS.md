@@ -28,6 +28,29 @@ Before committing, show Mason a short summary of what will change. Mason reviews
 
 Scout and Autofix follow the `scout-agent` and `multi-agent-workflow` skills. Autofix branches are named `autofix/issue-<number>-<short-description>`. Reviewer mode: automatic. `.github/workflows/claude-review.yml` reviews every pull request on open and on each push, so Autofix fixes review feedback while the pull request is still a draft, for at most 3 rounds.
 
+### Run settings
+
+These are the settings for the local Codex automations `Routemaster Scout` and `Routemaster Autofix`. Their prompts only
+point at this file and the skills, so change a setting here, not in the prompt.
+
+Scout (`scout-agent` skill):
+
+- Schedule: Monday at 9:00 AM America/Boise.
+- Research window: the last 14 days. Score each finding 1 to 5.
+- Files at most 5 proposals per run. Skips the run when 8 or more untriaged proposals are open.
+- Reviews `docs/product/roadmap.md` every run, favours `Now` and well-defined `Next` work, and files at most 2
+  roadmap proposals inside the cap of 5. Skips roadmap work that is optional, too large for one focused pull request,
+  a duplicate, already built, or blocked by a `TODO (Mason)` or another product decision.
+- Returns a ledger-formatted run summary instead of writing to the repo.
+
+Autofix (`multi-agent-workflow` and `github-issue-contract` skills):
+
+- Schedule: weekdays at 9:00 AM, 1:00 PM and 5:00 PM America/Boise.
+- Handles at most one issue or one review round per run.
+- Takes no new issue while 5 or more Autofix drafts are open.
+- Includes its ledger entry in each draft pull request.
+- Never adds `agent-ready`, marks a pull request ready, or merges.
+
 ## Package manager
 
 Use PNPM. Never NPM.
