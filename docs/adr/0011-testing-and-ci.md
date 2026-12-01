@@ -40,7 +40,7 @@ The standing rule in `AGENTS.md` was Jest for unit and integration tests. The pr
 - HTTP tests import supertest as `import request from "supertest"` under `node:test`.
 - Update (issue 70): test files moved out of `src/` into a top-level `tests/` folder that mirrors `src/`. The database helper is `tests/helpers/db.js` and the fixtures are in `tests/fixtures/`. Older ADRs still name the old `src/...test.js` paths; read them as the same path under `tests/`.
 - Playwright's `webServer` option was not read yet.
-- The runner, ESLint, the database guard, the HTTP tests, the CI workflow, the Postgres 16 service container, and the boot smoke test exist. The smoke test starts the production command against the CI database, waits up to 30 seconds for `/health` to return 200, and always stops the server. Playwright is not implemented yet.
+- The runner, ESLint, the database guard, the HTTP tests, the CI workflow, the Postgres 16 service container, and the boot smoke test exist. The smoke test creates a separate `routemaster_smoke` database, generates a session secret for that run, starts the production command, waits up to 30 seconds for `/health` to return 200, and stops the whole server process group. Playwright is not implemented yet.
 
 ## References
 
