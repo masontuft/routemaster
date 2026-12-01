@@ -20,6 +20,7 @@ A scout agent finds work for builder agents. It audits the codebase, watches dep
    - Impact: who it affects and how much
    - Effort: S, M, or L
    - Suggested first step, not a full solution
+   - Draft acceptance criteria, as a checklist, for the human to edit and approve before `agent-ready` (see github-issue-contract)
 9. The human triages those issues: keep, edit, or close. Only issues the human promotes to `agent-ready` go to builder agents, following the multi-agent-workflow skill. The scout never promotes its own findings. The two skills share that label contract.
 10. Log the run in the ledger, using the ai-ledger-handoff skill, so the next agent knows what the scout found and what was kept.
 11. Guard the queue and the noise. Before filing, skip the run if 8 or more `scout-proposal` issues are already open ("queue full, triage needed"). Dedupe against every issue and pull request, open or closed: a closed `scout-proposal` issue means the human rejected the idea, so never re-file it. Filing nothing is a good outcome.
