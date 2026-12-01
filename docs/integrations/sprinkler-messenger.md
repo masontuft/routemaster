@@ -102,7 +102,7 @@ A second fetch revokes the links the first fetch minted for the same recipients 
 
 `status` is one of `sent`, `failed`, `skipped`. Routemaster stores these on the batch so the dispatcher can see who was texted and retry the rest. "Sent" means Messenger handed the message to the phone's messaging system. It does not mean the customer received it.
 
-The message template supports `{name}`, `{link}` and `{companyPhone}`. The company phone is configured by the owner under Admin > Settings and is filled in when Messenger fetches the batch.
+The message template supports `{name}`, `{link}` and `{companyPhone}`. The company phone is configured by the owner under Admin > Settings and is filled in when Messenger fetches the batch. If no phone is configured, `{companyPhone}` becomes `our office` so the message does not contain an empty customer-facing value.
 
 ## Messenger app requirements
 

@@ -86,6 +86,18 @@ test("fetch returns E.164 phones and fills the company's phone in each message",
     assert.notStrictEqual(result.recipients[1].message, first.message);
 });
 
+test("fetch uses a safe fallback when the company phone is not configured", async () => {
+    const [ann] = await twoCustomers();
+    await pool.query("UPDATE companies SET phone = NULL WHERE id = 1");
+    const { token } = await stageFor([ann], {
+        messageTemplate: "Call {companyPhone} or book here: {link}",
+    });
+
+    const result = await MessengerBatch.fetchBatch(pool, token, ORIGIN);
+
+    assert.match(result.recipients[0].message, /^Call our office or book here: https:\/\/example\.test\/l\//);
+});
+
 test("a name that looks like a placeholder is inserted as plain text", async () => {
     const odd = await Customer.create(pool, 1, { name: "A$&{link}B", phone: "2085550103" });
     const { token } = await stageFor([odd]);

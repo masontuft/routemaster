@@ -7,6 +7,7 @@ export const MAX_BATCH = 500;
 export const FETCH_MINUTES = 60;
 export const RESULTS_HOURS = 24;
 export const STATUSES = ["sent", "failed", "skipped"];
+const MISSING_COMPANY_PHONE = "our office";
 
 // A phone is usable when it has at least 10 digits, the same rule the link batches use.
 function hasUsablePhone(phone) {
@@ -27,7 +28,7 @@ function messageFor(template, name, link, companyPhone) {
         }
 
         if (key === "companyPhone") {
-            return companyPhone ?? "";
+            return companyPhone ?? MISSING_COMPANY_PHONE;
         }
 
         return link;

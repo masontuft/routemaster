@@ -1,7 +1,9 @@
 import * as AppSetting from "../models/appSetting.js";
 import * as Company from "../models/company.js";
+import { withTransaction } from "../db/transaction.js";
 import { companyOf } from "../utils/company.js";
 import { validateCompanyPhone } from "../utils/companyInput.js";
+import { notFound } from "../utils/errors.js";
 
 async function settingsPage(req, res, { notice = null, errors = [], phone = undefined, status = 200 } = {}) {
     const companyId = companyOf(req);
@@ -9,6 +11,11 @@ async function settingsPage(req, res, { notice = null, errors = [], phone = unde
         AppSetting.allowsTentativeBooking(req.app.locals.db, companyId),
         Company.findById(req.app.locals.db, companyId),
     ]);
+
+    if (!company) {
+        throw notFound();
+    }
+
     res.status(status).render("admin/settings", {
         title: "Scheduling Settings", allowTentative, companyPhone: phone ?? company.phone ?? "", notice, errors,
     });
@@ -28,7 +35,9 @@ export async function update(req, res) {
 
     const value = req.body.allowTentative === "1" ? "on" : "off";
     const companyId = companyOf(req);
-    await AppSetting.set(req.app.locals.db, companyId, "allow_tentative_booking", value, req.session.user.id);
-    await Company.updatePhone(req.app.locals.db, companyId, companyPhone.phone);
+    await withTransaction(req.app.locals.db, async (client) => {
+        await AppSetting.set(client, companyId, "allow_tentative_booking", value, req.session.user.id);
+        await Company.updatePhone(client, companyId, companyPhone.phone);
+    });
     await settingsPage(req, res, { notice: "Settings saved." });
 }
