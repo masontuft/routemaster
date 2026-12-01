@@ -14,7 +14,7 @@ A scout agent finds work for builder agents. It audits the codebase, watches dep
 5. Research the industry for the last 14 days: what similar apps are shipping, what patterns are becoming standard, and any new platform capability this app could use. For each one, say what changed, why it matters to this codebase specifically, and what the smallest useful change would be. Skip generic trends with no concrete link to the code.
 6. If analytics or support data exist, check them too: the most common errors, the most-abandoned flows, and the most-asked questions. Real user signal beats a guess.
 7. Score every finding 1 to 5 on impact, evidence, and effort. Only propose findings with strong evidence. Skip style-only rewrites and anything you cannot prove with a file and line, a failing test, an error log, or a link.
-8. Open a normal issue labeled `scout-proposal` for each finding. Keep the visible issue concise: title, one-sentence finding, impact, suggested first step, and a short draft acceptance-criteria checklist for the human to edit and approve before `agent-ready` (see github-issue-contract). Put detailed evidence, scoring, links, affected files, research notes, and agent instructions in an HTML comment labelled exactly `AGENT INFORMATION`. HTML comments are stored with the issue, so never put secrets or sensitive personal data there.
+8. Open a normal issue labeled `scout-proposal` for each finding. Keep the visible issue concise: title, one-sentence finding, one evidence pointer the human can check (a `file:line` or a link), impact, suggested first step, and a short draft acceptance-criteria checklist for the human to edit and approve before `agent-ready` (see github-issue-contract). Put the rest of the evidence, scoring, links, affected files, research notes, and agent instructions in an HTML comment labelled exactly `AGENT INFORMATION`. HTML comments are stored with the issue, so never put secrets or sensitive personal data there.
 9. The human triages those issues: keep, edit, or close. Only issues the human promotes to `agent-ready` go to builder agents, following the multi-agent-workflow skill. The scout never promotes its own findings. The two skills share that label contract.
 10. Log the run in the ledger, using the ai-ledger-handoff skill, so the next agent knows what the scout found and what was kept.
 11. Guard the queue and the noise. Before filing, count the untriaged proposals in that repo: open `scout-proposal` issues without `agent-ready`. Skip the run if there are 8 or more ("queue full, triage needed"). Promoted issues do not count, because they wait on a builder, not on the human. Dedupe against every issue and pull request, open or closed: a closed `scout-proposal` issue means the human rejected the idea, so never re-file it. When a finding only adds evidence to an open issue, comment the new evidence there instead of filing a second issue. Filing nothing is a good outcome.
@@ -26,6 +26,7 @@ Example finding:
 ```markdown
 ## Slow route list query in routemaster
 - **Finding:** The route list loads each stop separately.
+- **Evidence:** `src/routes/list.ts:42`
 - **Impact:** Dispatchers wait longer for normal route lists.
 - **Next step:** Batch the stop lookup and measure the load time again.
 
