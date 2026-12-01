@@ -10,6 +10,18 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const MAX_NAME = 100;
 export const MAX_SLUG = 40;
 export const MAX_SERVICE_NAME = 80;
+export const MAX_PHONE_LENGTH = 30;
+
+export function validateCompanyPhone(value) {
+    const phone = String(value ?? "").trim();
+    const digits = phone.replace(/\D/g, "");
+
+    if (phone.length > MAX_PHONE_LENGTH || (phone !== "" && (digits.length < 10 || digits.length > 15))) {
+        return { phone, error: "Enter a phone number with 10 to 15 digits, or leave it blank." };
+    }
+
+    return { phone, error: null };
+}
 
 // "Aeration" or "Aeration=75.00". No price means 0, which the owner can change on Manage Services.
 function parseService(text) {

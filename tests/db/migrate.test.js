@@ -75,6 +75,7 @@ test("applies the real migrations in order and records them", async () => {
         "033_company_contract.sql",
         "034_create_audit_log.sql",
         "035_messenger_batch_restaged_from.sql",
+        "036_add_company_phone.sql",
     ]);
 
     const roles = await pool.query("SELECT name FROM roles ORDER BY id");
@@ -489,6 +490,7 @@ test("033 keeps every existing row in its company", async () => {
             "033_company_contract.sql",
             "034_create_audit_log.sql",
             "035_messenger_batch_restaged_from.sql",
+            "036_add_company_phone.sql",
         ]);
 
         for (const table of ["customers", "app_settings", "subdivisions", "service_types"]) {

@@ -1,8 +1,17 @@
 <%- include("../partials/head") %>
 <h1>Scheduling Settings</h1>
 <% if (notice) { %><p role="status"><%= notice %></p><% } %>
+<% if (errors.length > 0) { %>
+    <div role="alert">
+        <p>Could not save settings:</p>
+        <ul><% errors.forEach((error) => { %><li><%= error %></li><% }); %></ul>
+    </div>
+<% } %>
 <form method="post" action="/admin/settings">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="companyPhone">Company Phone</label>
+    <input id="companyPhone" name="companyPhone" type="tel" value="<%= companyPhone %>" maxlength="30" autocomplete="tel">
+    <p>This number can be included in Messenger messages with <code>{companyPhone}</code>.</p>
     <label><input type="checkbox" name="allowTentative" value="1"<%= allowTentative ? " checked" : "" %>> Allow booking customers who have not confirmed</label>
     <p>Off: only jobs the customer asked for are booked and put on a route. On: staff can also pencil in a customer who
         has not picked a day, for example someone served last year. A penciled-in job is marked tentative until the

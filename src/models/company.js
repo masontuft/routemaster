@@ -6,13 +6,18 @@ import { withTransaction } from "../db/transaction.js";
 const UNIQUE_VIOLATION = "23505";
 
 export async function findBySlug(pool, slug) {
-    const { rows } = await pool.query("SELECT id, name, slug FROM companies WHERE slug = $1", [String(slug)]);
+    const { rows } = await pool.query("SELECT id, name, slug, phone FROM companies WHERE slug = $1", [String(slug)]);
     return rows[0] ?? null;
 }
 
 export async function findById(pool, id) {
-    const { rows } = await pool.query("SELECT id, name, slug FROM companies WHERE id = $1", [id]);
+    const { rows } = await pool.query("SELECT id, name, slug, phone FROM companies WHERE id = $1", [id]);
     return rows[0] ?? null;
+}
+
+export async function updatePhone(pool, companyId, phone) {
+    const result = await pool.query("UPDATE companies SET phone = $2 WHERE id = $1", [companyId, phone || null]);
+    return result.rowCount === 1;
 }
 
 // Whether the slug and the owner's email are already used, for a dry run. A race with another creation is still caught

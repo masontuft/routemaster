@@ -67,20 +67,35 @@ test("stage refuses a batch with nobody to text", async () => {
     assert.strictEqual((await stageFor([])).error, "empty");
 });
 
-test("fetch returns E.164 phones and a message with that customer's own link", async () => {
+test("fetch returns E.164 phones and fills the company's phone in each message", async () => {
     const [ann, bob] = await twoCustomers();
-    const { token } = await stageFor([ann, bob]);
+    await pool.query("UPDATE companies SET phone = '(208) 475-3348' WHERE id = 1");
+    const { token } = await stageFor([ann, bob], {
+        messageTemplate: "Hi {name}, call {companyPhone} or book here: {link}",
+    });
     const result = await MessengerBatch.fetchBatch(pool, token, ORIGIN);
 
     assert.strictEqual(result.recipients.length, 2);
     const first = result.recipients[0];
     assert.strictEqual(first.customerName, "Ann Lee");
     assert.strictEqual(first.phone, "+12085550101");
-    const match = first.message.match(/^Hi Ann Lee, book here: https:\/\/example\.test\/l\/(\S+)$/);
+    const match = first.message.match(/^Hi Ann Lee, call \(208\) 475-3348 or book here: https:\/\/example\.test\/l\/(\S+)$/);
     assert.ok(match);
     const link = await AccessLink.findValid(pool, match[1]);
     assert.strictEqual(link.customerId, ann);
     assert.notStrictEqual(result.recipients[1].message, first.message);
+});
+
+test("fetch uses a safe fallback when the company phone is not configured", async () => {
+    const [ann] = await twoCustomers();
+    await pool.query("UPDATE companies SET phone = NULL WHERE id = 1");
+    const { token } = await stageFor([ann], {
+        messageTemplate: "Call {companyPhone} or book here: {link}",
+    });
+
+    const result = await MessengerBatch.fetchBatch(pool, token, ORIGIN);
+
+    assert.match(result.recipients[0].message, /^Call our office or book here: https:\/\/example\.test\/l\//);
 });
 
 test("a name that looks like a placeholder is inserted as plain text", async () => {
