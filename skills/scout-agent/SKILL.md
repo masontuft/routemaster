@@ -14,16 +14,10 @@ A scout agent finds work for builder agents. It audits the codebase, watches dep
 5. Research the industry for the last 14 days: what similar apps are shipping, what patterns are becoming standard, and any new platform capability this app could use. For each one, say what changed, why it matters to this codebase specifically, and what the smallest useful change would be. Skip generic trends with no concrete link to the code.
 6. If analytics or support data exist, check them too: the most common errors, the most-abandoned flows, and the most-asked questions. Real user signal beats a guess.
 7. Score every finding 1 to 5 on impact, evidence, and effort. Only propose findings with strong evidence. Skip style-only rewrites and anything you cannot prove with a file and line, a failing test, an error log, or a link.
-8. Open a normal issue labeled `scout-proposal` for each finding, with this shape:
-   - Title, one line
-   - Evidence: file and line, or a link to the source
-   - Impact: who it affects and how much
-   - Effort: S, M, or L
-   - Suggested first step, not a full solution
-   - Draft acceptance criteria, as a checklist, for the human to edit and approve before `agent-ready` (see github-issue-contract)
+8. Open a normal issue labeled `scout-proposal` for each finding. Keep the visible issue concise: title, one-sentence finding, impact, suggested first step, and a short draft acceptance-criteria checklist for the human to edit and approve before `agent-ready` (see github-issue-contract). Put detailed evidence, scoring, links, affected files, research notes, and agent instructions in an HTML comment labelled exactly `AGENT INFORMATION`. HTML comments are stored with the issue, so never put secrets or sensitive personal data there.
 9. The human triages those issues: keep, edit, or close. Only issues the human promotes to `agent-ready` go to builder agents, following the multi-agent-workflow skill. The scout never promotes its own findings. The two skills share that label contract.
 10. Log the run in the ledger, using the ai-ledger-handoff skill, so the next agent knows what the scout found and what was kept.
-11. Guard the queue and the noise. Before filing, skip the run if 8 or more `scout-proposal` issues are already open ("queue full, triage needed"). Dedupe against every issue and pull request, open or closed: a closed `scout-proposal` issue means the human rejected the idea, so never re-file it. Filing nothing is a good outcome.
+11. Guard the queue and the noise. Before filing, count the untriaged proposals in that repo: open `scout-proposal` issues without `agent-ready`. Skip the run if there are 8 or more ("queue full, triage needed"). Promoted issues do not count, because they wait on a builder, not on the human. Dedupe against every issue and pull request, open or closed: a closed `scout-proposal` issue means the human rejected the idea, so never re-file it. When a finding only adds evidence to an open issue, comment the new evidence there instead of filing a second issue. Filing nothing is a good outcome.
 12. In a public repo, never file anything an attacker could use (an exploitable weakness, an exposed secret, a vulnerable dependency with a known exploit). Withhold it from the issue and list it in the run's final report for the human to handle privately.
 13. Send the day's scout activity to the daily digest: what was filed, what was skipped, and whether the queue is full, so the human sees it without opening GitHub. Step 13 of the multi-agent-workflow skill describes the digest itself.
 
@@ -31,10 +25,15 @@ Example finding:
 
 ```markdown
 ## Slow route list query in routemaster
-- **Evidence:** src/routes/list.ts:42 — one query per route, 40 queries for a normal day
-- **Impact:** Route list takes 2.1s to load for a dispatcher with 40 stops
-- **Effort:** M
-- **First step:** Batch the stop lookup into one query and measure the load time again
+- **Finding:** The route list loads each stop separately.
+- **Impact:** Dispatchers wait longer for normal route lists.
+- **Next step:** Batch the stop lookup and measure the load time again.
+
+<!-- AGENT INFORMATION:
+Evidence: src/routes/list.ts:42 — one query per route, 40 queries for a normal day.
+Effort: M.
+Keep the issue scoped to the smallest measurable improvement; do not implement it from the scout issue.
+-->
 ```
 
 > "could there be some kind of consistent agent that consistently tries to find things that could be improved or does some research in the industry and be like, oh, well this would work better this way"

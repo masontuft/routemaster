@@ -24,6 +24,10 @@ Follow these steps in order, every time:
 
 Before committing, show Mason a short summary of what will change. Mason reviews and merges. The human signs off.
 
+## Autofix
+
+Scout and Autofix follow the `scout-agent` and `multi-agent-workflow` skills. Autofix branches are named `autofix/issue-<number>-<short-description>`. Reviewer mode: automatic. `.github/workflows/claude-review.yml` reviews every pull request on open and on each push, so Autofix fixes review feedback while the pull request is still a draft, for at most 3 rounds.
+
 ## Package manager
 
 Use PNPM. Never NPM.
