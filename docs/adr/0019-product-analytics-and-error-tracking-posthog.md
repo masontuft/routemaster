@@ -46,6 +46,7 @@ Sending anything to a third party widens the trust boundary in [ADR 0010](0010-d
 - Only the first request of a visitor with no session has no user id; an exception then is personless.
 - `posthog-node` joins the production dependencies ([dependency management](../security/dependency-management.md)).
 - Production needs `POSTHOG_PROJECT_TOKEN` and `POSTHOG_HOST` set on Render. The token is a public project key, not a secret, but is kept in the environment like the rest.
+- `pnpm test` blanks both variables so the test suite never sends events, even when `.env` holds real values; `tests/posthog.test.js` fails if the client exists during a test run. `pnpm dev` and `pnpm dev:test` still send events to the same project, so local use shows up there.
 - Open: whether a customer who signed in by link should get an identity, and a retention period for events in PostHog. Both are `TODO (Mason)`.
 
 ## References
