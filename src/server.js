@@ -1,3 +1,4 @@
+import { posthog } from "./posthog.js";
 import createApp from "./app.js";
 import { createGeocoder } from "./geocoding/geocoder.js";
 import { createPool } from "./db/pool.js";
@@ -38,6 +39,29 @@ const app = createApp({
 });
 
 // Bind all interfaces: Render's proxy reaches the container over the network, not loopback.
-app.listen(port, "0.0.0.0", () => {
+const server = app.listen(port, "0.0.0.0", () => {
     console.log(`Routemaster listening on port ${port}`);
 });
+
+let shuttingDown = false;
+
+function shutdown() {
+    if (shuttingDown) {
+        return;
+    }
+
+    shuttingDown = true;
+    // Flush queued PostHog events before the process ends, or the last few would be lost.
+    server.close(() => {
+        void (posthog?.shutdown(3000) ?? Promise.resolve()).finally(() => {
+            process.exit(0);
+        });
+    });
+    // A connection that never closes must not hold the process open forever; exit non-zero so it does not look clean.
+    globalThis.setTimeout(() => {
+        process.exit(1);
+    }, 3000).unref();
+}
+
+process.once("SIGINT", shutdown);
+process.once("SIGTERM", shutdown);

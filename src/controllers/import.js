@@ -14,6 +14,7 @@ import * as ImportBatch from "../models/importBatch.js";
 import { notFound } from "../utils/errors.js";
 import { parseId } from "../utils/validation.js";
 import { companyOf } from "../utils/company.js";
+import { posthog } from "../posthog.js";
 
 // Upstream failures are the server's or Google's fault; everything else is the owner's input.
 const UPSTREAM_CODES = ["network", "timeout", "download_failed", "aborted"];
@@ -261,6 +262,10 @@ export async function confirmImport(req, res) {
                     sheetId, sheetName: mapping.sheet.name, headerRow: mapping.headerRow, columns: mapping.columns,
                 },
                 userId: req.session.user.id,
+            });
+            posthog?.capture({
+                event: "spreadsheet_import_completed",
+                properties: { candidate_count: candidates.length },
             });
             return res.redirect(303, `/admin/import/batches/${batchId}`);
         } catch (error) {

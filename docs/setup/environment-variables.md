@@ -12,6 +12,8 @@ Names only. Never commit values. Production hosting is in [ADR 0010](../adr/0010
 | `MAIN_RESEND_API_KEY` | Reserved general Resend API key. Not read by the app yet. | Not used yet |
 | `EMAIL_FROM` | Verified sender used for outbound email. The domain must be authorized for each API key. | `src/server.js` |
 | `APP_BASE_URL` | Public app origin used to build password-reset and staff-invitation links. Use the origin only, with no path or trailing slash; production must use HTTPS. | `src/server.js` |
+| `POSTHOG_PROJECT_TOKEN` | Optional. PostHog project token (a public key, `phc_...`). With this and `POSTHOG_HOST` set the server sends product events and unhandled exceptions to PostHog ([ADR 0019](../adr/0019-product-analytics-and-error-tracking-posthog.md)); without either, nothing is sent. Set it on Render for production. | `src/posthog.js` |
+| `POSTHOG_HOST` | Optional. PostHog ingestion host for the project's region, for example `https://us.i.posthog.com`. | `src/posthog.js` |
 | `NODE_ENV` | The session cookie is `Secure`, and HSTS is sent, only when this is exactly `production`. Dev reload treats a trimmed, case-folded `production` as production (`src/utils/env.js`). | `src/middleware/session.js`, `src/middleware/securityHeaders.js` and `src/app.js` |
 | `PORT` | Port the server binds. Defaults to 3000. Render sets this. | `src/server.js` |
 | `SEED_PASSWORD` | Password for the seeded test accounts. Never commit the real value ([#22](https://github.com/masontuft/routemaster/issues/22)). | `pnpm seed` only |

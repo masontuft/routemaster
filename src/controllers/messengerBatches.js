@@ -7,6 +7,7 @@ import { notFound } from "../utils/errors.js";
 import { qrSvg } from "../utils/qr.js";
 import { parseId, todayString, validateLinkBatch, isValidLinkMessage, DEFAULT_LINK_MESSAGE } from "../utils/validation.js";
 import { companyOf } from "../utils/company.js";
+import { posthog } from "../posthog.js";
 
 // Every page here carries names, or a deep link that opens a batch of them, so none may be cached or replayed.
 async function formPage(req, res, { values, errors = [], status = 200 }) {
@@ -86,6 +87,10 @@ export async function create(req, res) {
         });
     }
 
+    posthog?.capture({
+        event: "messenger_batch_staged",
+        properties: { recipient_count: staged.staged, delivery_window_days: values.days },
+    });
     renderCreated(res, { staged, areaName: area.name, days: values.days, noPhone, skippedActive });
 }
 
@@ -117,6 +122,10 @@ export async function createFromLinkBatch(req, res) {
         });
     }
 
+    posthog?.capture({
+        event: "messenger_batch_staged",
+        properties: { recipient_count: staged.staged, source: "link_batch" },
+    });
     renderCreated(res, { staged, areaName: staged.areaName, days: staged.days, noPhone: staged.noPhone });
 }
 
@@ -186,5 +195,9 @@ export async function stageAgain(req, res) {
         return renderShow(res, batch, { errors: [reasons[staged.error]], status: 400 });
     }
 
+    posthog?.capture({
+        event: "messenger_batch_restaged",
+        properties: { recipient_count: staged.staged },
+    });
     renderCreated(res, { staged, fromBatchId: staged.fromBatchId, days: staged.days });
 }

@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
+import { setupExpressErrorHandler, setupExpressRequestContext } from "posthog-node";
 import routes from "./routes/index.js";
 import authRoutes from "./routes/auth.js";
 import staffInvitationRoutes from "./routes/staffInvitation.js";
@@ -35,6 +36,7 @@ import { createGeocoder } from "./geocoding/geocoder.js";
 import { createPasswordResetController } from "./controllers/passwordReset.js";
 import { createStaffInvitationController } from "./controllers/staffInvitation.js";
 import { createEmailSender } from "./email/resend.js";
+import { posthog } from "./posthog.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -89,6 +91,19 @@ export default function createApp({
     // is a fetch and a few result uploads, and a retry loop on a bad signal should not lock the dispatcher out.
     app.use(messengerApiRoutes(rateLimit({ windowMs: 15 * 60 * 1000, max: apiRateLimitMax })));
     app.use(sessionMiddleware({ secret: sessionSecret, store: app.locals.sessionStore }));
+    if (posthog) {
+        setupExpressRequestContext(posthog, app);
+        app.use((req, _res, next) => {
+            const user = req.session?.user;
+
+            if (!Number.isInteger(user?.id)) {
+                return next();
+            }
+
+            // The authenticated account is authoritative over client-controlled tracing headers.
+            return posthog.withContext({ distinctId: String(user.id) }, next);
+        });
+    }
     // Ticking every customer on the rebooking page sends one field per customer, so the default limit of 1000 fields
     // is raised. The 100 kb body limit still bounds the size.
     app.use(express.urlencoded({ extended: false, parameterLimit: 5000 }));
@@ -124,6 +139,9 @@ export default function createApp({
     app.use(contactRoutes(limit));
     app.use("/w/:slug", companyRoutes(limit));
     app.use(notFound);
+    if (posthog) {
+        setupExpressErrorHandler(posthog, app);
+    }
     app.use(errorHandler);
 
     return app;

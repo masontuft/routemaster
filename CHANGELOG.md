@@ -5,6 +5,7 @@ All notable changes are recorded here, following [Keep a Changelog](https://keep
 ## Unreleased
 
 ### Added
+- PostHog product analytics and error tracking ([ADR 0019](docs/adr/0019-product-analytics-and-error-tracking-posthog.md)). The server sends a small set of events (sign-in, registration, request, review, import, link-batch, Messenger-batch, rebooking and route actions) and unhandled exceptions to PostHog when `POSTHOG_PROJECT_TOKEN` and `POSTHOG_HOST` are set; with either missing nothing is sent. Events are identified by the numeric user id with only `role` and `company_id` as properties. Before anything is sent the query string and fragment are removed from URLs, the token in `/reset-password/:token`, `/staff-invite/:token`, `/l/:token` and `/api/messenger/batches/:token` is masked, and the client IP is dropped; a test fails when a new `:token` route is not covered. The server flushes queued events on SIGINT and SIGTERM and exits 1 if shutdown takes more than three seconds. No schema change.
 - Company phone support for Messenger messages. Migration 036 adds an optional phone to each company and initializes Tuft Sprinkler Blowouts with `(208) 475-3348`; owners can edit it under Admin > Settings, and `{companyPhone}` is filled in when Messenger fetches a batch.
 
 ### Fixed

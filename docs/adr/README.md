@@ -22,5 +22,6 @@ One file per decision, numbered, named for the decision. Status is "Accepted" on
 | [0016](0016-person-name-rules.md) | Person name rules | Proposed |
 | [0017](0017-leads-for-unmatched-visitors.md) | Leads for unmatched visitors | Proposed |
 | [0018](0018-companies-and-company-scoped-data.md) | Companies and company-scoped data | Proposed |
+| [0019](0019-product-analytics-and-error-tracking-posthog.md) | Product analytics and error tracking with PostHog | Proposed |
 
 Each ADR has: Title, Status, Date, Context, Decision drivers, Decision, Alternatives considered, Consequences and References. References are links that were opened and checked when the ADR was written. Where a page did not confirm a claim, the ADR says so.

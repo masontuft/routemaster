@@ -7,6 +7,7 @@ import { dayLabel } from "../utils/dayLabel.js";
 import { notFound } from "../utils/errors.js";
 import { parseId, validatePreferredDate, todayString } from "../utils/validation.js";
 import { companyOf } from "../utils/company.js";
+import { posthog } from "../posthog.js";
 
 function labelled(days) {
     return days.map((day) => {
@@ -94,6 +95,10 @@ export async function create(req, res) {
     const id = await ServiceRequest.create(db, companyOf(req), {
         customerId, propertyId, serviceTypeId, preferredDate, notes, changedBy: userId,
     });
+    posthog?.capture({
+        event: "service_request_created",
+        properties: { service_type_id: serviceTypeId },
+    });
     res.redirect(`/requests/${id}`);
 }
 
@@ -153,18 +158,36 @@ export async function update(req, res) {
         return editPage(req, res, request, { errors, values: { preferredDate, notes }, status: 400 });
     }
 
+    posthog?.capture({
+        event: "service_request_updated",
+        properties: { preferred_date_changed: preferredDate !== request.preferred_day },
+    });
     res.redirect(`/requests/${request.id}`);
 }
 
 export async function cancel(req, res) {
     const request = await ownedRequest(req);
-    await ServiceRequest.cancel(req.app.locals.db, request.id, req.session.user.customerId, req.session.user.id);
+    const cancelled = await ServiceRequest.cancel(
+        req.app.locals.db, request.id, req.session.user.customerId, req.session.user.id,
+    );
+
+    if (cancelled) {
+        posthog?.capture({ event: "service_request_cancelled" });
+    }
+
     res.redirect(`/requests/${request.id}`);
 }
 
 // The customer accepts a day that staff penciled in for them.
 export async function confirm(req, res) {
     const request = await ownedRequest(req);
-    await ServiceRequest.confirm(req.app.locals.db, request.id, req.session.user.customerId, req.session.user.id);
+    const confirmed = await ServiceRequest.confirm(
+        req.app.locals.db, request.id, req.session.user.customerId, req.session.user.id,
+    );
+
+    if (confirmed) {
+        posthog?.capture({ event: "service_request_confirmed" });
+    }
+
     res.redirect(`/requests/${request.id}`);
 }

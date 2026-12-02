@@ -3,6 +3,7 @@ import * as ServiceRequest from "../models/serviceRequest.js";
 import { notFound } from "../utils/errors.js";
 import { parseId, validateReview } from "../utils/validation.js";
 import { publicCompanyId } from "../utils/company.js";
+import { posthog } from "../posthog.js";
 
 // The bare /reviews is the first company's, and /w/<slug>/reviews is that company's (publicCompanyId).
 export async function listPublic(req, res) {
@@ -48,12 +49,23 @@ export async function save(req, res) {
         });
     }
 
-    await Review.save(db, { requestId: request.id, customerId, ...values });
+    const reviewId = await Review.save(db, { requestId: request.id, customerId, ...values });
+
+    if (reviewId) {
+        posthog?.capture({
+            event: "review_saved",
+            properties: { rating: values.rating },
+        });
+    }
     res.redirect(`/requests/${request.id}`);
 }
 
 export async function remove(req, res) {
     const request = await completedRequest(req);
-    await Review.removeOwn(req.app.locals.db, request.id, req.session.user.customerId);
+    const removed = await Review.removeOwn(req.app.locals.db, request.id, req.session.user.customerId);
+
+    if (removed) {
+        posthog?.capture({ event: "review_removed" });
+    }
     res.redirect(`/requests/${request.id}`);
 }
