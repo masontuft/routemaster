@@ -6,6 +6,9 @@ import { fileURLToPath } from "node:url";
 import { PostHog } from "posthog-node";
 import { scrubUrl, scrubPostHogEvent } from "../../src/utils/posthogScrub.js";
 
+// A router call whose first argument is a string literal (any quote style) containing `:token`.
+const ROUTE_WITH_TOKEN = /\.(?:get|post|put|patch|delete|all|use)\(\s*(["'`])([^"'`]*:token[^"'`]*)\1/g;
+
 const routesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "src", "routes");
 
 test("scrubUrl masks the token in each secret route", () => {
@@ -77,7 +80,7 @@ test("every :token route is covered by the scrubber", async () => {
     for (const file of await readdir(routesDir)) {
         const source = await readFile(path.join(routesDir, file), "utf8");
 
-        for (const match of source.matchAll(/\.(?:get|post|put|patch|delete|all|use)\(\s*(["'`])([^"'`]*:token[^"'`]*)\1/g)) {
+        for (const match of source.matchAll(ROUTE_WITH_TOKEN)) {
             tokenPaths.push(match[2]);
         }
     }
