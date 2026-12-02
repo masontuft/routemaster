@@ -16,6 +16,12 @@ test("scrubUrl masks the token in each secret route", () => {
     assert.equal(scrubUrl("/api/messenger/batches/abc123/results"), "/api/messenger/batches/:token/results");
 });
 
+test("scrubUrl masks the token when the route is mounted under a company's /w/<slug>", () => {
+    assert.equal(scrubUrl("/w/acme/l/abc123"), "/w/acme/l/:token");
+    assert.equal(scrubUrl("/w/acme/reset-password/abc123?x=1"), "/w/acme/reset-password/:token");
+    assert.equal(scrubUrl("https://example.com/w/acme/api/messenger/batches/abc123/results"), "https://example.com/w/acme/api/messenger/batches/:token/results");
+});
+
 test("scrubUrl drops the query string and fragment, and keeps the origin of an absolute URL", () => {
     assert.equal(scrubUrl("/requests/4?token=secret#top"), "/requests/4");
     assert.equal(scrubUrl("https://example.com/l/abc123?x=1"), "https://example.com/l/:token");
@@ -64,14 +70,15 @@ test("the real client hands the request-context URL and IP to beforeSend", async
 });
 
 // A route that carries a secret in its path must be masked, or an exception on it would send the secret to PostHog.
+// Every verb and quote style counts, and each route is also tried under a company's /w/<slug> mount.
 test("every :token route is covered by the scrubber", async () => {
     const tokenPaths = [];
 
     for (const file of await readdir(routesDir)) {
         const source = await readFile(path.join(routesDir, file), "utf8");
 
-        for (const match of source.matchAll(/router\.(?:get|post)\(\s*"([^"]*:token[^"]*)"/g)) {
-            tokenPaths.push(match[1]);
+        for (const match of source.matchAll(/\.(?:get|post|put|patch|delete|all|use)\(\s*(["'`])([^"'`]*:token[^"'`]*)\1/g)) {
+            tokenPaths.push(match[2]);
         }
     }
 
@@ -80,6 +87,11 @@ test("every :token route is covered by the scrubber", async () => {
     for (const routePath of tokenPaths) {
         const concrete = routePath.replaceAll(":token", "SECRET");
 
-        assert.ok(!scrubUrl(concrete).includes("SECRET"), `${routePath} leaks its token: add it to TOKEN_ROUTES`);
+        for (const mounted of [concrete, `/w/acme${concrete}`]) {
+            assert.ok(
+                !scrubUrl(mounted).includes("SECRET"),
+                `${routePath} leaks its token (as ${mounted}): add it to TOKEN_ROUTES`,
+            );
+        }
     }
 });

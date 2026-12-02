@@ -3,12 +3,13 @@
 // come out.
 
 // Routes whose path carries a secret. Keep this list in step with the `:token` routes: tests/utils/posthogScrub.test.js
-// reads src/routes and fails when a `:token` route is missing here.
+// reads src/routes and fails when a `:token` route is missing here. Each pattern also matches the route under a
+// company's /w/<slug> mount (ADR 0018), so a token route added there is masked too.
 const TOKEN_ROUTES = [
-    { pattern: /^\/reset-password\/[^/]+/, replacement: "/reset-password/:token" },
-    { pattern: /^\/staff-invite\/[^/]+/, replacement: "/staff-invite/:token" },
-    { pattern: /^\/l\/[^/]+/, replacement: "/l/:token" },
-    { pattern: /^\/api\/messenger\/batches\/[^/]+/, replacement: "/api/messenger/batches/:token" },
+    { pattern: /^((?:\/w\/[^/]+)?)\/reset-password\/[^/]+/, replacement: "$1/reset-password/:token" },
+    { pattern: /^((?:\/w\/[^/]+)?)\/staff-invite\/[^/]+/, replacement: "$1/staff-invite/:token" },
+    { pattern: /^((?:\/w\/[^/]+)?)\/l\/[^/]+/, replacement: "$1/l/:token" },
+    { pattern: /^((?:\/w\/[^/]+)?)\/api\/messenger\/batches\/[^/]+/, replacement: "$1/api/messenger/batches/:token" },
 ];
 
 const ORIGIN = /^https?:\/\/[^/]+/;
