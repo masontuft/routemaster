@@ -6,7 +6,6 @@ The core application is built: authentication, service requests, imports, rebook
 
 - Finish the roadmap's **Now** item: add more Sprinkler Messenger placeholders and a small picker on the batch screen. Before implementation, Mason needs to choose the first placeholder set and the missing-value behavior for each one. A focused first slice could include first name, street address, area and company name; booking deadline should wait until its source and fallback are defined.
 - If email-change confirmation should be built next, add `agent-ready` to [issue 103](https://github.com/masontuft/routemaster/issues/103). The label authorizes automated work; there is no separate acceptance-criteria approval step. The intended behavior is to keep the current login email active until the user confirms a single-use link sent to the proposed address.
-- Add the boot smoke test from [ADR 0011](../adr/0011-testing-and-ci.md). Unit and HTTP tests already cover `/health`; the missing piece is starting the built application in CI and verifying that the running server returns 200.
 
 ## Owner Actions
 

@@ -79,7 +79,9 @@ test("fetch returns E.164 phones and fills the company's phone in each message",
     const first = result.recipients[0];
     assert.strictEqual(first.customerName, "Ann Lee");
     assert.strictEqual(first.phone, "+12085550101");
-    const match = first.message.match(/^Hi Ann Lee, call \(208\) 475-3348 or book here: https:\/\/example\.test\/l\/(\S+)$/);
+    const messagePattern =
+        /^Hi Ann Lee, call \(208\) 475-3348 or book here: https:\/\/example\.test\/l\/(\S+)$/;
+    const match = first.message.match(messagePattern);
     assert.ok(match);
     const link = await AccessLink.findValid(pool, match[1]);
     assert.strictEqual(link.customerId, ann);
