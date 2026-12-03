@@ -72,6 +72,16 @@ export function showLogin(req, res) {
     });
 }
 
+function localReturnPath(value) {
+    if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) {
+        return null;
+    }
+
+    const base = "https://routemaster.invalid";
+    const parsed = new URL(value, base);
+    return parsed.origin === base ? value : null;
+}
+
 export async function login(req, res) {
     const email = normalizeEmail(req.body.email);
     const password = String(req.body.password ?? "");
@@ -87,6 +97,7 @@ export async function login(req, res) {
         });
     }
 
+    const returnTo = localReturnPath(req.session.returnTo);
     await regenerateSession(req);
     req.session.user = {
         id: user.id, email: user.email, role: user.role, displayName: user.email, companyId: user.companyId,
@@ -94,7 +105,7 @@ export async function login(req, res) {
     // Back to the front page of the user's own company, not the bare site, which is the first company's.
     return withUserPostHogContext(user, async () => {
         posthog?.capture({ event: "user_logged_in" });
-        return res.redirect(companyHomePath(await Company.findById(req.app.locals.db, user.companyId)));
+        return res.redirect(returnTo ?? companyHomePath(await Company.findById(req.app.locals.db, user.companyId)));
     });
 }
 
