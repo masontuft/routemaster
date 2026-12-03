@@ -22,7 +22,7 @@ test("requireLogin redirects a visitor to /login", () => {
 });
 
 test("requireLogin remembers the requested URL for the login controller", () => {
-    const req = { originalUrl: "/account/email?section=security", session: {} };
+    const req = { method: "GET", originalUrl: "/account/email?section=security", session: {} };
     const res = { redirect: () => {} };
 
     requireLogin(req, res, () => {});
