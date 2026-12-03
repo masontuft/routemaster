@@ -1,5 +1,3 @@
-import { isProduction } from "../utils/env.js";
-
 const VIEWS = { 403: "403", 404: "404", 429: "429" };
 const TITLES = { 403: "Access denied", 404: "Not found", 429: "Too many requests" };
 
