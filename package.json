@@ -12,7 +12,7 @@
     "dev": "NODE_ENV=development node --watch --watch-path=src --watch-path=public --watch-preserve-output --env-file-if-exists=.env src/server.js",
     "start": "node src/server.js",
     "lint": "eslint .",
-    "test": "node --env-file-if-exists=.env --test",
+    "test": "POSTHOG_PROJECT_TOKEN= POSTHOG_HOST= node --env-file-if-exists=.env --test",
     "migrate": "node --env-file-if-exists=.env scripts/migrate.js",
     "migrate:test": "node --env-file-if-exists=.env scripts/migrate-test.js",
     "names:renormalize": "node --env-file=.env scripts/renormalize-customer-names.js",
@@ -40,6 +40,7 @@
     "express-rate-limit": "^8.7.2",
     "express-session": "^1.19.0",
     "pg": "^8.23.1",
+    "posthog-node": "~6.0.6",
     "qrcode-generator": "^2.0.4",
     "resend": "^6.39.0"
   }

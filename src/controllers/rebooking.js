@@ -6,6 +6,7 @@ import { notFound } from "../utils/errors.js";
 import { normalizePhone } from "../utils/normalize.js";
 import { parseId, todayString, validateRebooking, DEFAULT_REBOOK_MESSAGE } from "../utils/validation.js";
 import { companyOf } from "../utils/company.js";
+import { posthog } from "../posthog.js";
 
 // Names and phones, so the page is never cached.
 // choice is "all" (every customer), an area id, or null (nothing chosen yet).
@@ -61,6 +62,19 @@ export async function makeLinks(req, res) {
             createdBy: req.session.user.id, days: values.days, includeActive: values.includeActive,
             customerIds: values.customerIds,
         });
+        const created = sections.filter((section) => {
+            return section.batchId;
+        });
+        const linkCount = created.reduce((count, section) => {
+            return count + section.rows.length;
+        }, 0);
+
+        if (created.length > 0) {
+            posthog?.capture({
+                event: "rebooking_links_created",
+                properties: { batch_count: created.length, link_count: linkCount, scope: "all_areas" },
+            });
+        }
         return renderResults(req, res, { template: values.template, days: values.days, sections });
     }
 
@@ -81,5 +95,9 @@ export async function makeLinks(req, res) {
         });
     }
 
+    posthog?.capture({
+        event: "rebooking_links_created",
+        properties: { batch_count: 1, link_count: result.rows.length, scope: "area" },
+    });
     await renderResult(req, res, { areaId: values.areaId, template: values.template, days: values.days, result });
 }

@@ -5,6 +5,7 @@ import { normalizePhone } from "../utils/normalize.js";
 import { toCsv } from "../utils/csv.js";
 import { parseId, todayString, validateLinkBatch, DEFAULT_LINK_MESSAGE } from "../utils/validation.js";
 import { companyOf } from "../utils/company.js";
+import { posthog } from "../posthog.js";
 
 // Every page here carries names, phones or live links, so none may be cached or replayed.
 async function formPage(req, res, { values, errors = [], status = 200 }) {
@@ -54,6 +55,10 @@ export async function create(req, res) {
         });
     }
 
+    posthog?.capture({
+        event: "scheduling_link_batch_created",
+        properties: { link_count: result.rows.length, delivery_window_days: values.days },
+    });
     await renderResult(req, res, { areaId: values.areaId, template: values.template, days: values.days, result });
 }
 

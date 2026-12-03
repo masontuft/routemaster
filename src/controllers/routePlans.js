@@ -6,6 +6,7 @@ import { addressText } from "../geocoding/geocoder.js";
 import { buildRoute, formatClock, mapsLinks } from "../routing/engine.js";
 import { todayString, validateRouteBuild } from "../utils/validation.js";
 import { companyOf } from "../utils/company.js";
+import { posthog } from "../posthog.js";
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -191,6 +192,10 @@ export async function build(req, res) {
     });
 
     const left = booked.length - located.length;
+    posthog?.capture({
+        event: "route_plan_built",
+        properties: { stop_count: located.length, excluded_stop_count: left },
+    });
     const note = left > 0 ? ` ${left} booked ${left === 1 ? "job was" : "jobs were"} left off because it has no map point.` : "";
     await routePage(req, res, { day, notice: `Route built with ${located.length} stops.${note}` });
 }

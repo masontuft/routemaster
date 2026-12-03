@@ -2,7 +2,9 @@
 
 Mason approves each new dependency first. Install with pnpm and commit the lockfile; CI uses a frozen install.
 
-Installed dependencies: `express`, `ejs`, `pg`, `express-session`, `connect-pg-simple`, `bcrypt`, `csrf-sync`, `express-rate-limit`, `resend`, and `exceljs` 4.4.0 ([ADR 0009](../adr/0009-spreadsheet-import-and-sync.md)).
+Installed dependencies: `express`, `ejs`, `pg`, `express-session`, `connect-pg-simple`, `bcrypt`, `csrf-sync`, `express-rate-limit`, `resend`, `posthog-node` ([ADR 0019](../adr/0019-product-analytics-and-error-tracking-posthog.md); added by PostHog's setup command, then approved in review), and `exceljs` 4.4.0 ([ADR 0009](../adr/0009-spreadsheet-import-and-sync.md)).
+
+`posthog-node` is pinned with `~` (patch updates only) while the others use `^`. The scrubber depends on which fields the SDK stamps on each event, so a minor release could add one it does not know about; raising the range is a deliberate step that includes re-reading `node_modules/posthog-node/dist/extensions/express.mjs`.
 
 Installed devDependencies: `eslint`, `@eslint/js`, `@stylistic/eslint-plugin`, and `supertest`.
 
