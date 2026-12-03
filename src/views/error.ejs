@@ -3,6 +3,12 @@
     <p class="code" aria-hidden="true">Oops</p>
     <h1>Something Went Wrong</h1>
     <p>Please try again later.</p>
+    <% if (errorDetails) { %>
+        <details>
+            <summary>Error Details</summary>
+            <pre><%= errorDetails %></pre>
+        </details>
+    <% } %>
     <p class="actions">
         <a href="<%= locals.base || "/" %>">Back to Home</a>
         <a href="<%= locals.base %>/services">Services</a>
