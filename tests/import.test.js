@@ -146,14 +146,25 @@ test("import errors re-render with a safe message and never echo the link", asyn
     }
 });
 
-test("an unexpected error goes to the global handler, not the page", async () => {
+test("an unexpected error goes to the global handler and shows development details", async () => {
     fetchSheet = async () => {
         throw new Error("boom with internal detail");
     };
     const agent = await ownerAgent();
-    const res = await submit(agent);
-    assert.strictEqual(res.status, 500);
-    assert.ok(res.text.includes("boom with internal detail") === false);
+    const originalEnvironment = process.env.NODE_ENV;
+    process.env.NODE_ENV = "development";
+    try {
+        const res = await submit(agent);
+        assert.strictEqual(res.status, 500);
+        assert.match(res.text, /<details>/);
+        assert.match(res.text, /boom with internal detail/);
+    } finally {
+        if (originalEnvironment === undefined) {
+            delete process.env.NODE_ENV;
+        } else {
+            process.env.NODE_ENV = originalEnvironment;
+        }
+    }
 });
 
 test("a bad workbook from Google is a 400 from the parser", async () => {
