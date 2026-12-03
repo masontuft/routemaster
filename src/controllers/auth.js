@@ -4,9 +4,27 @@ import { publicCompanyId, companyHomePath } from "../utils/company.js";
 import { hashPassword, verifyPassword } from "../utils/password.js";
 import { validateRegistration, normalizeEmail } from "../utils/validation.js";
 import { regenerateSession, destroySession } from "../utils/session.js";
+import { posthog } from "../posthog.js";
+import { identifyProperties } from "../utils/posthogIdentity.js";
 
 // Compared against when the email is unknown, so a missing account takes about as long as a wrong password.
 const DUMMY_HASH = await hashPassword("not-a-real-password");
+
+function withUserPostHogContext(user, callback) {
+    if (!posthog || !Number.isInteger(user?.id)) {
+        return callback();
+    }
+
+    const distinctId = String(user.id);
+
+    return posthog.withContext({ distinctId }, () => {
+        posthog.identify({
+            distinctId,
+            properties: identifyProperties(user),
+        });
+        return callback();
+    });
+}
 
 export function showRegister(req, res) {
     res.render("register", { title: "Create Account", errors: [], email: "" });
@@ -27,7 +45,10 @@ export async function register(req, res) {
             req.session.user = {
                 id: user.id, email: user.email, role: user.role, displayName: user.email, companyId: user.companyId,
             };
-            return res.redirect(companyHomePath(req.company));
+            return withUserPostHogContext(user, () => {
+                posthog?.capture({ event: "account_registered" });
+                return res.redirect(companyHomePath(req.company));
+            });
         }
 
         errors.push("That email is already registered.");
@@ -82,7 +103,10 @@ export async function login(req, res) {
         id: user.id, email: user.email, role: user.role, displayName: user.email, companyId: user.companyId,
     };
     // Back to the front page of the user's own company, not the bare site, which is the first company's.
-    res.redirect(returnTo ?? companyHomePath(await Company.findById(req.app.locals.db, user.companyId)));
+    return withUserPostHogContext(user, async () => {
+        posthog?.capture({ event: "user_logged_in" });
+        return res.redirect(returnTo ?? companyHomePath(await Company.findById(req.app.locals.db, user.companyId)));
+    });
 }
 
 export async function logout(req, res) {
