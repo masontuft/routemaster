@@ -2,13 +2,13 @@ import { forbidden } from "../utils/errors.js";
 
 function rememberReturnTo(req) {
     if (req.method === "GET") {
-        rememberReturnTo(req);
+        req.session.returnTo = req.originalUrl;
     }
 }
 
 export function requireLogin(req, res, next) {
     if (!req.session.user) {
-        req.session.returnTo = req.originalUrl;
+        rememberReturnTo(req);
         return res.redirect("/login");
     }
 
@@ -18,7 +18,7 @@ export function requireLogin(req, res, next) {
 export function requireRole(...roles) {
     return (req, res, next) => {
         if (!req.session.user) {
-            req.session.returnTo = req.originalUrl;
+            rememberReturnTo(req);
             return res.redirect("/login");
         }
 
