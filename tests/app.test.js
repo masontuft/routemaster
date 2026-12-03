@@ -89,21 +89,73 @@ test("an unknown URL renders the 404 page", async () => {
     assert.match(res.text, /Page Not Found/);
 });
 
-test("a thrown error renders the generic page without leaking details", async () => {
+test("a thrown error shows escaped details in development", async () => {
     const app = express();
     app.set("view engine", "ejs");
     app.set("views", path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "views"));
     app.get("/boom", async () => {
-        throw new Error("secret database detail");
+        throw new Error("secret <script>database detail</script>");
     });
     app.use(errorHandler);
 
+    const originalEnvironment = process.env.NODE_ENV;
     const original = console.error;
+    process.env.NODE_ENV = "development";
     console.error = () => {};
     const res = await request(app).get("/boom");
     console.error = original;
+    process.env.NODE_ENV = originalEnvironment;
 
     assert.strictEqual(res.status, 500);
     assert.match(res.text, /Something Went Wrong/);
-    assert.doesNotMatch(res.text, /secret database detail/);
+    assert.match(res.text, /<details>/);
+    assert.match(res.text, /secret &lt;script&gt;database detail&lt;\/script&gt;/);
+});
+
+test("a thrown error does not show details when NODE_ENV is unset", async () => {
+    const app = express();
+    app.set("view engine", "ejs");
+    app.set("views", path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "views"));
+    app.get("/boom", async () => {
+        throw new Error("secret unset detail");
+    });
+    app.use(errorHandler);
+
+    const originalEnvironment = process.env.NODE_ENV;
+    const original = console.error;
+    delete process.env.NODE_ENV;
+    console.error = () => {};
+    const res = await request(app).get("/boom");
+    console.error = original;
+    if (originalEnvironment === undefined) {
+        delete process.env.NODE_ENV;
+    } else {
+        process.env.NODE_ENV = originalEnvironment;
+    }
+
+    assert.strictEqual(res.status, 500);
+    assert.doesNotMatch(res.text, /<details>/);
+    assert.doesNotMatch(res.text, /secret unset detail/);
+});
+
+test("a thrown error does not show details in production", async () => {
+    const app = express();
+    app.set("view engine", "ejs");
+    app.set("views", path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "views"));
+    app.get("/boom", async () => {
+        throw new Error("secret production detail");
+    });
+    app.use(errorHandler);
+
+    const originalEnvironment = process.env.NODE_ENV;
+    const original = console.error;
+    process.env.NODE_ENV = "production";
+    console.error = () => {};
+    const res = await request(app).get("/boom");
+    console.error = original;
+    process.env.NODE_ENV = originalEnvironment;
+
+    assert.strictEqual(res.status, 500);
+    assert.doesNotMatch(res.text, /<details>/);
+    assert.doesNotMatch(res.text, /secret production detail/);
 });
