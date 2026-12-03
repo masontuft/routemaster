@@ -55,7 +55,7 @@ Mason's answers on 2026-11-04:
 - A new migration adds two tables. A hosted database needs `pnpm migrate` before deploy.
 - Messenger must add a `batch/[token]` route, a confirmation screen and per-recipient message bodies. That work is later and separate.
 - Anyone who gets the deep link within the window can fetch the batch, so sending it to the dispatcher's own device is safer than email.
-- Texted links keep the 30-day default from ADR 0012. A shorter expiry is an open question in the spec.
+- Texted links keep the 30-day default from ADR 0012, reaffirmed by Mason on 2026-12-03. The earlier shorter-expiry question in the spec is resolved.
 
 ## References
 
