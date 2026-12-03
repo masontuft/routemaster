@@ -1,14 +1,14 @@
 import { Router } from "express";
-import * as schedule from "../controllers/schedule.js";
+import * as Schedule from "../controllers/schedule.js";
 
 export default function scheduleRoutes(limit) {
     const router = Router();
 
-    router.get("/schedule", schedule.showIdentify);
-    router.post("/schedule", limit, schedule.identify);
-    router.get("/schedule/date", schedule.showDate);
-    router.post("/schedule/date", limit, schedule.submitDate);
-    router.get("/schedule/thanks", schedule.thanks);
+    router.get("/schedule", Schedule.showIdentify);
+    router.post("/schedule", limit, Schedule.identify);
+    router.get("/schedule/date", Schedule.showDate);
+    router.post("/schedule/date", limit, Schedule.submitDate);
+    router.get("/schedule/thanks", Schedule.thanks);
 
     return router;
 }

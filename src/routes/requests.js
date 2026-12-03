@@ -1,26 +1,26 @@
 import { Router } from "express";
 import { requireRole } from "../middleware/auth.js";
 import ensureCustomer from "../middleware/ensureCustomer.js";
-import * as requests from "../controllers/requests.js";
-import * as properties from "../controllers/properties.js";
-import * as reviews from "../controllers/reviews.js";
+import * as Requests from "../controllers/requests.js";
+import * as Properties from "../controllers/properties.js";
+import * as Reviews from "../controllers/reviews.js";
 
 const router = Router();
 
 router.use(["/requests", "/properties"], requireRole("customer"), ensureCustomer);
 
-router.get("/requests", requests.list);
-router.get("/requests/new", requests.showNew);
-router.post("/requests", requests.create);
-router.get("/requests/:id", requests.show);
-router.get("/requests/:id/edit", requests.showEdit);
-router.post("/requests/:id/edit", requests.update);
-router.post("/requests/:id/cancel", requests.cancel);
-router.post("/requests/:id/confirm", requests.confirm);
-router.get("/requests/:id/review", reviews.showForm);
-router.post("/requests/:id/review", reviews.save);
-router.post("/requests/:id/review/delete", reviews.remove);
-router.get("/properties/new", properties.showNew);
-router.post("/properties", properties.create);
+router.get("/requests", Requests.list);
+router.get("/requests/new", Requests.showNew);
+router.post("/requests", Requests.create);
+router.get("/requests/:id", Requests.show);
+router.get("/requests/:id/edit", Requests.showEdit);
+router.post("/requests/:id/edit", Requests.update);
+router.post("/requests/:id/cancel", Requests.cancel);
+router.post("/requests/:id/confirm", Requests.confirm);
+router.get("/requests/:id/review", Reviews.showForm);
+router.post("/requests/:id/review", Reviews.save);
+router.post("/requests/:id/review/delete", Reviews.remove);
+router.get("/properties/new", Properties.showNew);
+router.post("/properties", Properties.create);
 
 export default router;
