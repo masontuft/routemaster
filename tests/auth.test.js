@@ -92,6 +92,9 @@ test("logging in works, and wrong credentials give the same generic message", as
     await User.create(pool, { companyId: 1, email: "bob@example.com", passwordHash, roleName: "dispatcher" });
 
     const agent = request.agent(app);
+    const protectedPage = await agent.get("/account/email");
+    assert.strictEqual(protectedPage.status, 302);
+    assert.strictEqual(protectedPage.headers.location, "/login");
     const _csrf = await tokenFrom(agent, "/login");
     const bad = await agent.post("/login").type("form")
         .send({ _csrf, email: "bob@example.com", password: "nope-nope" });
@@ -105,7 +108,34 @@ test("logging in works, and wrong credentials give the same generic message", as
     const ok = await agent.post("/login").type("form")
         .send({ _csrf, email: "BOB@example.com", password: "longenough" });
     assert.strictEqual(ok.status, 302);
+    assert.strictEqual(ok.headers.location, "/account/email");
     assert.match((await agent.get("/")).text, /bob@example\.com/);
+});
+
+test("unsafe login return paths fall back to the company home", async () => {
+    const passwordHash = await hashPassword("longenough");
+    await User.create(pool, { companyId: 1, email: "bob@example.com", passwordHash, roleName: "dispatcher" });
+
+    for (const returnTo of ["//evil.com", "/\\evil.com", "https://evil.com"]) {
+        const agent = request.agent(app);
+        await agent.get("/account/email");
+
+        const sessionResult = await pool.query("SELECT sid, sess FROM session");
+        const session = sessionResult.rows.find((row) => row.sess.returnTo === "/account/email");
+        assert.ok(session);
+
+        await pool.query("UPDATE session SET sess = $1 WHERE sid = $2", [
+            JSON.stringify({ ...session.sess, returnTo }),
+            session.sid,
+        ]);
+
+        const _csrf = await tokenFrom(agent, "/login");
+        const res = await agent.post("/login").type("form")
+            .send({ _csrf, email: "bob@example.com", password: "longenough" });
+
+        assert.strictEqual(res.status, 302);
+        assert.strictEqual(res.headers.location, "/");
+    }
 });
 
 test("logging out ends the session", async () => {
