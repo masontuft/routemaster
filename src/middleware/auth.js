@@ -1,5 +1,11 @@
 import { forbidden } from "../utils/errors.js";
 
+function rememberReturnTo(req) {
+    if (req.method === "GET") {
+        rememberReturnTo(req);
+    }
+}
+
 export function requireLogin(req, res, next) {
     if (!req.session.user) {
         req.session.returnTo = req.originalUrl;

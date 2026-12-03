@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert";
 import { requireLogin, requireRole } from "../../src/middleware/auth.js";
 
-function run(middleware, user, originalUrl = "/staff") {
+function run(middleware, user, originalUrl = "/staff", method = "GET") {
     const result = { redirected: null, error: null, passed: false };
-    const req = { originalUrl, session: { user } };
+    const req = { method, originalUrl, session: { user } };
     const res = {
         redirect: (to) => {
             result.redirected = to;
@@ -28,6 +28,15 @@ test("requireLogin remembers the requested URL for the login controller", () => 
     requireLogin(req, res, () => {});
 
     assert.strictEqual(req.session.returnTo, "/account/email?section=security");
+});
+
+test("requireLogin does not remember a non-GET request", () => {
+    const req = { method: "POST", originalUrl: "/account/email", session: {} };
+    const res = { redirect: () => {} };
+
+    requireLogin(req, res, () => {});
+
+    assert.strictEqual(req.session.returnTo, undefined);
 });
 
 test("requireLogin lets a logged-in user through", () => {
