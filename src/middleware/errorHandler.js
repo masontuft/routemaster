@@ -16,7 +16,8 @@ export default function errorHandler(error, req, res, next) {
     }
 
     const pageStyle = status === 403 || status === 429 ? "app" : "loud";
-    const errorDetails = isProduction() ? null : error?.stack ?? String(error);
+    const isDevelopment = String(process.env.NODE_ENV ?? "").trim().toLowerCase() === "development";
+    const errorDetails = isDevelopment ? error?.stack ?? String(error) : null;
 
     res.status(status).render(VIEWS[status] ?? "error", {
         title: TITLES[status] ?? "Error", pageStyle, errorDetails,
