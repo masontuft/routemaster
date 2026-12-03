@@ -81,14 +81,14 @@ A later technician role would let a technician see their own route and mark jobs
 
 ## Spam Control
 
-**Status:** Planned. Future work, and not a commitment. Not currently implemented.
+**Status:** Honeypot implemented following Mason's 2026-12-03 decision in [issue 36](https://github.com/masontuft/routemaster/issues/36).
 
-Spam protection is not being built now. The public forms in scope are reviews, contact, and the generic sign-up (`/schedule`).
+Reviews, contact, and both generic scheduling steps (`/schedule`) include a hidden honeypot. A filled or malformed field returns 403 before form validation or database writes. Empty or omitted fields preserve existing submissions. Company-specific contact and scheduling pages use the same protection.
 
-The planned approach is three layers on those forms:
+The current layers and remaining options are:
 
-- A hidden honeypot field.
+- A hidden honeypot field, implemented without JavaScript or a third-party service. Bots that omit the field can still submit.
 - Per-IP rate limiting. An in-memory limiter already covers login, magic-link redemption, `/schedule`, and contact. It is per instance and resets on restart. Reviews are not rate limited.
-- Cloudflare Turnstile. Mason would create the Turnstile account and keys.
+- Cloudflare Turnstile remains an optional future layer. No provider account, keys or script were added.
 
 Login and magic-link redemption stay on the current limiter. This item does not add them to the three public forms.

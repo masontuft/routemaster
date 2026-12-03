@@ -79,6 +79,8 @@ The owner sets company-wide options at `/admin/settings` (saved by posting there
 
 ## 5. The customer picks a day
 
+The generic scheduling forms, including company-specific pages, reject a filled hidden honeypot with 403 before validating or saving the submission. Empty or omitted fields proceed normally; no extra task is presented to the customer.
+
 - **Who:** customer.
 - **Where:** `/l/:token` shows a Continue button, and its POST signs the customer in. Opening the link alone logs nobody in, because email scanners open links. Then `/requests/new` creates the request. After that the customer can use `/requests`, `/requests/:id`, `/requests/:id/edit` and `/requests/:id/cancel`, and `/properties/new` (saved by posting to `/properties`) to add a property. A visitor without a link uses `/schedule`, `/schedule/date` and `/schedule/thanks`.
 - **What happens:** the customer chooses a property, a service and a day. The request is created as Requested with `preferred_date`. A customer can change the date or cancel only while it is still Requested, or while staff have penciled them in (see step 6).
@@ -112,6 +114,8 @@ The owner sets company-wide options at `/admin/settings` (saved by posting there
 
 ## 8. The day, and afterward
 
+Review submissions reject a filled hidden honeypot with 403 before validating or saving the review. The existing customer ownership and Completed-request rules still apply.
+
 - **Who:** staff, then the customer.
 - **What happens:** staff drive the route and move each request to Completed on `/staff/requests/:id/status`. A customer with a Completed request can write a review at `/requests/:id/review`, and can delete their own review at `/requests/:id/review/delete`. Staff moderate reviews at `/staff/reviews`.
 - **Gaps:** the app has no technician login, so completion is marked by staff.
@@ -139,6 +143,7 @@ The owner sets company-wide options at `/admin/settings` (saved by posting there
 
 | Date | Change |
 | --- | --- |
+| 2026-12-03 | Generic scheduling (both steps), reviews and contact reject a filled hidden honeypot before submission validation or writes. Company-specific contact and scheduling use the same rule. No page or role changed; the other steps were not re-verified. |
 | 2026-11-23 | A Messenger batch can be staged again only once (migration 035 adds `restaged_from`): a second try, from a double click, a refresh or another tab, is refused and points at the batch the first made, and the two batch pages link to each other. Other steps were not re-read, so the "Last verified" date is unchanged. |
 | 2026-11-23 | Staff can stage a Messenger batch again from `/staff/messenger-batches/:id` (a new batch for everyone not marked sent, with a new link; the old batch's link stops opening). A required checkbox guards against texting customers Messenger never reported on twice. Other steps were not re-read, so the "Last verified" date is unchanged. |
 | 2026-11-23 | A property's edit page at `/staff/properties/:id/edit` can make a new area: its area list now starts with "No area/Other", and choosing that shows a New Area field. A name typed there (up to 80 characters, not already an area of the company, in any case) makes the area in the user's company and puts the property in it, replacing the list choice. The same two roles may do it as may already pick an area, an owner or a dispatcher. A name that is taken or invalid is refused with nothing changed, and nothing is made when the rest of the form is invalid. No page was added, removed or renamed, and the "Last verified" date is unchanged. |

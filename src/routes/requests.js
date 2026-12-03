@@ -4,6 +4,7 @@ import ensureCustomer from "../middleware/ensureCustomer.js";
 import * as Requests from "../controllers/requests.js";
 import * as Properties from "../controllers/properties.js";
 import * as Reviews from "../controllers/reviews.js";
+import honeypot from "../middleware/honeypot.js";
 
 const router = Router();
 
@@ -18,7 +19,7 @@ router.post("/requests/:id/edit", Requests.update);
 router.post("/requests/:id/cancel", Requests.cancel);
 router.post("/requests/:id/confirm", Requests.confirm);
 router.get("/requests/:id/review", Reviews.showForm);
-router.post("/requests/:id/review", Reviews.save);
+router.post("/requests/:id/review", honeypot, Reviews.save);
 router.post("/requests/:id/review/delete", Reviews.remove);
 router.get("/properties/new", Properties.showNew);
 router.post("/properties", Properties.create);
