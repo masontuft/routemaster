@@ -35,7 +35,7 @@ pnpm start
 
 ## Seeded Route Locations
 
-The eight sample customers have fictional identities and 555 phone numbers, but their properties use real public venues in Idaho Falls. Willow Creek and Heron Landing are sample area labels for the downtown and Tautphaus Park clusters, respectively. Property notes identify these as test locations, not actual service accounts for the venues.
+The eight sample customers have fictional identities and 555 phone numbers, but their properties use real public venues in Idaho Falls. Willow Creek and Heron Landing are sample area labels for the downtown and southern Idaho Falls clusters, respectively; the southern cluster includes Tautphaus Park and nearby venues. Property notes identify these as test locations, not actual service accounts for the venues.
 
 | Sample Area | Public Location | Address in Idaho Falls, ID 83402 |
 | --- | --- | --- |
