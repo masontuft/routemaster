@@ -41,8 +41,8 @@ flowchart TD
     rebook --> outreach
 
     needsReview -->|Staff cancel| cancelled
-    requested -->|Cancel| cancelled
-    scheduled -->|Cancel| cancelled
+    requested -->|Customer or staff cancel| cancelled
+    scheduled -->|Staff cancel| cancelled
     scheduled -->|Staff reschedule| scheduled
 
     areas -.->|Owner option enabled| tentative
