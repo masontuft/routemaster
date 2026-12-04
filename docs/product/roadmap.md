@@ -25,6 +25,7 @@ Routemaster is a partner app to Sprinkler Messenger. Messenger sends the texts, 
 
 ## Next
 
+- Review links after service completion through Sprinkler Messenger ([issue 124](https://github.com/masontuft/routemaster/issues/124)). Planned: let staff prepare a link to the completed service's review form and hand it to Messenger to review and send. Completing service would not auto-send a text; implementation decisions are in the backlog issue.
 - Email-change confirmation ([issue 103](https://github.com/masontuft/routemaster/issues/103)). An owner changing someone's login email should confirm that the recipient controls the new address before the change takes effect.
 - Record that a customer replied by phone. The app records that a link was made, not that the customer answered a call or text.
 - Property type: mark each property as a residence, a rental or a second home. A customer with several properties usually lives at one and is the landlord of the rest. Today the customer's first property (the lowest id) decides which area owns them when links are made for all areas, and that is only a stand-in for "the residence". A type would let the app pick the residence, and let rebooking tell a homeowner from a landlord. Open question: how it is captured, since the import sheet has no such column.
