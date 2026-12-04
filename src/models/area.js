@@ -5,17 +5,20 @@ import { normalizeName } from "../utils/normalize.js";
 // them here. days are 'YYYY-MM-DD' strings (to_char), so no time zone can shift a date.
 
 // Every function here takes the company first (ADR 0018). An area of another company is "not found".
-export async function list(pool, companyId, today) {
+// With a year, count only upcoming days in that year; ordinary area pages keep their all-upcoming count.
+export async function list(pool, companyId, today, year = null) {
     const { rows } = await pool.query(
         `SELECT subdivisions.id, subdivisions.name,
                 subdivisions.city,
                 (SELECT count(*)::int FROM properties WHERE properties.subdivision_id = subdivisions.id) AS properties,
                 (SELECT count(*)::int FROM area_days
-                  WHERE area_days.subdivision_id = subdivisions.id AND area_days.day >= $1::date) AS upcoming_days
+                  WHERE area_days.subdivision_id = subdivisions.id AND area_days.day >= $1::date
+                    AND ($3::int IS NULL OR (area_days.day >= make_date($3::int, 1, 1)
+                         AND area_days.day < make_date($3::int + 1, 1, 1)))) AS upcoming_days
          FROM subdivisions
          WHERE subdivisions.company_id = $2
          ORDER BY subdivisions.name, subdivisions.id`,
-        [today, companyId],
+        [today, companyId, year],
     );
     return rows;
 }

@@ -5,12 +5,22 @@ import {
     parseId, todayString, validateAreaName, validateAreaDays, validateAreaCity,
 } from "../utils/validation.js";
 import { companyOf } from "../utils/company.js";
+import { rebookingContext } from "../utils/rebookingContext.js";
 
 const NAME_TAKEN = "An area with that name already exists.";
 
+function contextFrom(req) {
+    return rebookingContext(req.method === "GET" ? req.query : req.body);
+}
+
+function areaLocation(req, id) {
+    return `/staff/areas/${id}${contextFrom(req)?.query ?? ""}`;
+}
+
 async function listPage(req, res, { errors = [], values = {}, status = 200 } = {}) {
-    const areas = await Area.list(req.app.locals.db, companyOf(req), todayString());
-    res.status(status).render("staff/areas", { title: "Areas", areas, errors, values });
+    const context = contextFrom(req);
+    const areas = await Area.list(req.app.locals.db, companyOf(req), todayString(), context?.year ?? null);
+    res.status(status).render("staff/areas", { title: "Areas", areas, errors, values, rebookingContext: context });
 }
 
 export async function list(req, res) {
@@ -28,7 +38,7 @@ export async function create(req, res) {
         return listPage(req, res, { errors, values: { name }, status: 400 });
     }
 
-    res.redirect(303, "/staff/areas");
+    res.redirect(303, `/staff/areas${contextFrom(req)?.query ?? ""}`);
 }
 
 async function loadArea(req) {
@@ -44,8 +54,16 @@ async function loadArea(req) {
 
 async function areaPage(req, res, area, { errors = [], values = {}, status = 200 } = {}) {
     const days = await Area.upcomingDays(req.app.locals.db, companyOf(req), area.id, todayString());
+    const context = contextFrom(req);
+    const serviceDays = context ? days.filter((day) => {
+        return day.startsWith(`${context.year}-`);
+    }) : [];
+    const minDay = context ? [todayString(), `${context.year}-01-01`].sort().at(-1) : todayString();
+    const horizon = new Date(Date.parse(`${todayString()}T00:00:00Z`) + 366 * 86400000).toISOString().slice(0, 10);
+    const maxDay = context ? [horizon, `${context.year}-12-31`].sort()[0] : horizon;
     res.status(status).render("staff/area", {
         title: area.name, area, errors, values, today: todayString(), weekdays: WEEKDAYS,
+        rebookingContext: context, serviceDays, minDay, maxDay, setupUnavailable: minDay > maxDay,
         days: days.map((day) => {
             return { day, label: dayLabel(day) };
         }),
@@ -68,19 +86,26 @@ export async function rename(req, res) {
         return areaPage(req, res, area, { errors, values: { name }, status: 400 });
     }
 
-    res.redirect(303, `/staff/areas/${area.id}`);
+    res.redirect(303, areaLocation(req, area.id));
 }
 
 export async function addDays(req, res) {
     const area = await loadArea(req);
     const { days, errors } = validateAreaDays(req.body);
+    const context = contextFrom(req);
+
+    if (context && days.some((day) => {
+        return !day.startsWith(`${context.year}-`);
+    })) {
+        errors.push(`Choose service days in ${context.year} for this rebooking setup.`);
+    }
 
     if (errors.length > 0) {
         return areaPage(req, res, area, { errors, values: req.body, status: 400 });
     }
 
     await Area.addDays(req.app.locals.db, companyOf(req), area.id, days);
-    res.redirect(303, `/staff/areas/${area.id}`);
+    res.redirect(303, areaLocation(req, area.id));
 }
 
 export async function removeDay(req, res) {
@@ -95,7 +120,7 @@ export async function removeDay(req, res) {
         throw notFound();
     }
 
-    res.redirect(303, `/staff/areas/${area.id}`);
+    res.redirect(303, areaLocation(req, area.id));
 }
 
 const MAX_CITY_EDITS = 500;
@@ -126,5 +151,5 @@ export async function setCities(req, res) {
         await Area.setCity(req.app.locals.db, companyOf(req), id, city);
     }
 
-    res.redirect(303, "/staff/areas");
+    res.redirect(303, `/staff/areas${contextFrom(req)?.query ?? ""}`);
 }

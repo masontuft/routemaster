@@ -1,5 +1,8 @@
 <%- include("../partials/head") %>
 <h1>Scheduling Links</h1>
+<% if (rebookingContext) { %>
+    <p>Service days were checked for <%= rebookingContext.year %>. Next, use Stage for Messenger under each area to prepare its messages.</p>
+<% } %>
 <p><strong>Copy these now.</strong> The links are shown only on this page. If you leave or refresh it, they cannot be
     shown again, and reloading would make a second set.</p>
 <% if (sections.length === 0) { %>
@@ -62,7 +65,7 @@
 <p>Copy or download the links above before leaving this page.</p>
 <p class="workflow-actions">
     <a href="/staff/requests?status=Requested">Review Incoming Requests</a>
-    <a href="/staff/rebooking">Return to Rebooking</a>
-    <a href="/staff/areas">Manage Area Days</a>
+    <a href="<%= rebookingContext?.returnUrl ?? "/staff/rebooking" %>">Return to Rebooking</a>
+    <a href="<%= rebookingContext?.areasUrl ?? "/staff/areas" %>">Manage Area Days</a>
 </p>
 <%- include("../partials/foot") %>

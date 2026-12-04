@@ -64,7 +64,7 @@ export async function create(req, res) {
 
 // The page that shows made batches once. Shared with the rebooking page, which makes batches for ticked customers.
 // A section is one area's batch: create's result plus the area's name, or just an error for an area that failed.
-export async function renderResults(req, res, { template, days, sections }) {
+export async function renderResults(req, res, { template, days, sections, rebookingContext = null }) {
     const origin = `${req.protocol}://${req.get("host")}`;
     const made = sections.filter((section) => {
         return !section.error && section.rows.length > 0;
@@ -102,11 +102,11 @@ export async function renderResults(req, res, { template, days, sections }) {
     // The links exist only in this response. Refreshing it would run the batches again.
     res.set("Cache-Control", "no-store");
     res.render("staff/link-batch-result", {
-        title: "Scheduling Links", sections: made, failed, noPhone, skippedActive, linkCount, days, template,
+        title: "Scheduling Links", sections: made, failed, noPhone, skippedActive, linkCount, days, template, rebookingContext,
     });
 }
 
-export async function renderResult(req, res, { areaId, template, days, result }) {
+export async function renderResult(req, res, { areaId, template, days, result, rebookingContext = null }) {
     const area = await Area.find(req.app.locals.db, companyOf(req), areaId);
-    await renderResults(req, res, { template, days, sections: [{ areaName: area.name, ...result }] });
+    await renderResults(req, res, { template, days, sections: [{ areaName: area.name, ...result }], rebookingContext });
 }

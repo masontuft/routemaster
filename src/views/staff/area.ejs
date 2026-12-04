@@ -1,11 +1,21 @@
 <%- include("../partials/head") %>
 <h1><%= area.name %></h1>
 <%- include("../partials/errors") %>
+<% if (rebookingContext) { %>
+    <h2>Set Up <%= rebookingContext.year %> Service Days</h2>
+    <p><%= serviceDays.length %> upcoming <%= serviceDays.length === 1 ? "day is" : "days are" %> set for <%= rebookingContext.year %>.
+        Add this season's dates below, then return to rebooking to choose customers and prepare messages.</p>
+    <p class="workflow-actions"><a href="<%= rebookingContext.returnUrl %>">Return to Rebooking for <%= rebookingContext.year %></a></p>
+    <% if (setupUnavailable) { %>
+        <p>No dates in <%= rebookingContext.year %> are within the next 366 days. Choose a closer year in Rebooking to set up service days.</p>
+    <% } %>
+<% } else { %>
 <p class="workflow-actions">
     <a href="/staff/messenger-batches/new?areaId=<%= area.id %>">Stage Messenger Batch</a>
     <a href="/staff/link-batches/new?areaId=<%= area.id %>">Make Scheduling Links</a>
     <a href="/staff/rebooking?areaId=<%= area.id %>">Rebook This Area</a>
 </p>
+<% } %>
 <h2>Days</h2>
 <% if (days.length === 0) { %>
     <p>No upcoming days. Customers in this area cannot choose a date until you add some.</p>
@@ -20,6 +30,7 @@
                 </span>
                 <form method="post" action="/staff/areas/<%= area.id %>/days/delete">
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <%- include("../partials/rebooking-context") %>
                     <input type="hidden" name="day" value="<%= item.day %>">
                     <button type="submit">Remove</button>
                 </form>
@@ -30,13 +41,15 @@
 <h2>Add One Day</h2>
 <form method="post" action="/staff/areas/<%= area.id %>/days">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include("../partials/rebooking-context") %>
     <label for="day">Date</label>
-    <input id="day" name="day" type="date" min="<%= today %>" required>
-    <button type="submit">Add Day</button>
+    <input id="day" name="day" type="date" min="<%= minDay %>" max="<%= maxDay %>" value="<%= values.day || "" %>" required>
+    <button type="submit"<%= setupUnavailable ? " disabled" : "" %>>Add Day</button>
 </form>
 <h2>Add a Weekday Between Two Dates</h2>
 <form method="post" action="/staff/areas/<%= area.id %>/days">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include("../partials/rebooking-context") %>
     <label for="weekday">Weekday</label>
     <select id="weekday" name="weekday" required>
         <% weekdays.forEach((name, index) => { %>
@@ -44,18 +57,22 @@
         <% }); %>
     </select>
     <label for="from">From</label>
-    <input id="from" name="from" type="date" min="<%= today %>" value="<%= values.from || "" %>" required>
+    <input id="from" name="from" type="date" min="<%= minDay %>" max="<%= maxDay %>" value="<%= values.from || "" %>" required>
     <label for="to">To</label>
-    <input id="to" name="to" type="date" min="<%= today %>" value="<%= values.to || "" %>" required>
-    <button type="submit">Add These Days</button>
+    <input id="to" name="to" type="date" min="<%= minDay %>" max="<%= maxDay %>" value="<%= values.to || "" %>" required>
+    <button type="submit"<%= setupUnavailable ? " disabled" : "" %>>Add These Days</button>
 </form>
 <p>Each date is saved on its own, so you can remove any one later. Dates already in the list are skipped.</p>
+<% if (rebookingContext && serviceDays.length > 0) { %>
+    <p class="workflow-actions"><a href="<%= rebookingContext.returnUrl %>">Continue Rebooking for <%= rebookingContext.year %></a></p>
+<% } %>
 <h2>Rename</h2>
 <form method="post" action="/staff/areas/<%= area.id %>">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include("../partials/rebooking-context") %>
     <label for="name">Area Name</label>
     <input id="name" name="name" value="<%= values.name ?? area.name %>" required maxlength="80">
     <button type="submit">Rename Area</button>
 </form>
-<p><a href="/staff/areas">All Areas</a></p>
+<p><a href="/staff/areas<%= rebookingContext?.query ?? "" %>">All Areas</a></p>
 <%- include("../partials/foot") %>

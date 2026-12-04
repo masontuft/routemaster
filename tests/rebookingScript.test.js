@@ -59,6 +59,14 @@ test("the ticked message counts, pluralizes, and warns over the limit", () => {
     assert.doesNotMatch(tickedMessage(500, 500), /holds at most/);
 });
 
+test("select all skips customers disabled until their service days are set up", () => {
+    const ready = box("a", true);
+    const needsDays = { ...box("a", true), disabled: true };
+    setGroup([ready, needsDays], true);
+    assert.strictEqual(ready.checked, true);
+    assert.strictEqual(needsDays.checked, false);
+});
+
 test("wiring shows the hidden controls, keeps the count, and each group's buttons touch only that group", () => {
     const boxes = [box("a", true), box("a", true), box("b", true), box("b", false)];
     const { form, handlers, status, part } = fakeForm(boxes);

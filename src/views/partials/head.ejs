@@ -71,13 +71,14 @@
                 const selectedArea = Number(locals.area?.id ?? locals.values?.areaId ?? locals.choice);
                 const hasArea = Number.isSafeInteger(selectedArea) && selectedArea > 0;
                 const areaQuery = hasArea ? `?areaId=${selectedArea}` : "";
+                const workflowRebooking = locals.rebookingContext;
                 const selectedDay = locals.day ?? locals.request?.scheduled_date ?? locals.request?.preferred_date;
                 const dayQuery = typeof selectedDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(selectedDay)
                     ? `?day=${encodeURIComponent(selectedDay)}` : "";
                 const workflowLinks = [
                     ["/staff/customers", "Customers", ["/staff/customers", "/staff/properties"]],
-                    [hasArea ? `/staff/areas/${selectedArea}` : "/staff/areas", "Areas & Days", ["/staff/areas"]],
-                    [`/staff/rebooking${areaQuery}`, "Rebooking", ["/staff/rebooking"]],
+                    [workflowRebooking?.areasUrl ?? (hasArea ? `/staff/areas/${selectedArea}` : "/staff/areas"), "Areas & Days", ["/staff/areas"]],
+                    [workflowRebooking?.returnUrl ?? `/staff/rebooking${areaQuery}`, "Rebooking", ["/staff/rebooking"]],
                     [`/staff/link-batches/new${areaQuery}`, "Send Links", ["/staff/link-batches"]],
                     [`/staff/messenger-batches/new${areaQuery}`, "Messenger", ["/staff/messenger-batches"]],
                     ["/staff/requests", "Requests", ["/staff/requests"]],

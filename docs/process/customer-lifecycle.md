@@ -25,7 +25,7 @@ flowchart TD
     route["Staff: locate properties and build the daily route"]
     completed["Staff: perform service and mark Completed"]
     review["Customer: optionally leave a review"]
-    rebook["Next season: staff select customers for fresh outreach"]
+    rebook["Next season: staff choose an area and year"]
     cancelled["Cancelled: this request ends"]
     tentative["Staff: pencil in an eligible customer as Scheduled, tentative"]
 
@@ -38,7 +38,8 @@ flowchart TD
     scheduled --> route --> completed
     completed --> review --> rebook
     completed --> rebook
-    rebook --> outreach
+    rebook -->|Service days set for chosen year| outreach
+    rebook -->|Set up missing service days| areas
 
     needsReview -->|Staff cancel| cancelled
     requested -->|Customer or staff cancel| cancelled
@@ -69,6 +70,8 @@ The existing staff screens and owner import screens share a **Staff Workflow** n
 An area's page links straight to Messenger, manual scheduling links and rebooking with that area selected. Each area day opens the day board or route builder for that date. The link-preview and Messenger-preview pages link back to that area's days. The day board and route builder link to each other with their displayed date, including after a booking submission. Request details use the scheduled date when present, otherwise the preferred date, to open the day board; scheduled requests also link to that day's route.
 
 Import results link to area setup, customer review and rebooking. Link results and Messenger batch screens provide next-step links to requests, booking and further outreach where appropriate. Navigation links only open existing pages: they do not save edits, create batches, send messages or book jobs. Save forms, copy one-time links or download their CSV before leaving the page.
+
+Rebooking's day-setup links keep the chosen area (or All areas) and year through the existing area screens, their saves and validation errors. The area screens show a Continue Rebooking button once upcoming days exist in that year. Rebooking link results retain that same return context and point to Stage for Messenger.
 
 ## The people
 
@@ -182,9 +185,10 @@ Review submissions reject a filled hidden honeypot with 403 before validating or
 
 - **Who:** owner, dispatcher.
 - **Where:** `/staff/rebooking`, with `/staff/rebooking/links` to make the links.
-- **What happens:** pick an area, or **All areas** for every customer with a property, and the year you are booking for. Customers with a property in the area are sorted into four groups: **not yet booked** (served in an earlier year, nothing this year, the outreach list and ticked by default), **declined** (cancelled this year), **never served** (no completed job before), and **already booked**. Each row shows the last service date, whether a link was made this year, and whether a working link exists. Staff tick customers and make links for just those. Each group has Select All, which ticks every customer in it who has a phone that can be texted, and Clear. These buttons need scripts and appear only when the page's script runs; without it, customers are ticked one at a time. A count shows how many are ticked. The links appear once, as in step 3, and the customer then picks a day as in step 5.
-- **Rules:** a year is the year of the day a request was booked for, or asked for if never booked. A job completed this year counts as booked, which suits a service done once a year. An id that is not in the chosen area is ignored. Customers who already have a working link are skipped unless asked for. One batch holds at most 500 links, which limits a single area. For **All areas** the app makes one batch per area, so there is no limit on how many you tick: each customer belongs to the area of their first property (the lowest id), so a customer with properties in two areas is linked once, and a customer whose first property has no area goes in a "No area" batch. Each batch is its own transaction and records its area. If one area fails (a database error, or more than 500 customers of its own), the others still go ahead, and the page lists the areas that failed with what to do. A database error can be retried, because customers who already have a working link are skipped. An area with more than 500 ticked customers needs fewer ticked in one run. A run where nobody needs a link records no batches. The result page shows a section for each area, with its own CSV.
-- **Code:** `src/models/rebooking.js`, `src/controllers/rebooking.js`.
+- **What happens:** pick an area, or **All areas** for every customer with a property, and the year you are booking for. First, set up upcoming service days in that year using the existing area pages. Next-step links preserve the area/year and return to rebooking. The setup forms respect the existing 366-day date-entry limit and explain when a chosen year is outside it. Then choose customers and prepare links for Messenger. Customers are sorted into four groups: **not yet booked** (served in an earlier year, nothing this year, the outreach list and ticked by default when its service days are ready), **declined** (cancelled this year), **never served** (no completed job before), and **already booked**. Each row shows the last service date, whether a link was made this year, and whether a working link exists. Customers whose area needs days cannot be ticked yet; Select All also skips them. Staff tick customers and make links for just those, then use Stage for Messenger on the results page. Select All and Clear need scripts; without them, customers are ticked individually. A count shows how many are ticked. Links appear once, as in step 3, and the customer then picks a day as in step 5. The year checks service-day setup and selects the outreach list; it does not bind the link to a season. The customer date picker still shows the property's upcoming area days across years.
+- **Rules:** a year is the year of the day a request was booked for, or asked for if never booked. A job completed this year counts as booked, which suits a service done once a year. An id that is not in the chosen area is ignored. Customers who already have a working link are skipped unless asked for. One batch holds at most 500 links, which limits a single area. For **All areas** the app makes one batch per area, so there is no limit on how many you tick: each customer belongs to the area of their first property (the lowest id), so a customer with properties in two areas is linked once, and a customer whose first property has no area needs an area assignment before rebooking links can be made. Each batch is its own transaction and records its area. If one area fails (a database error, or more than 500 customers of its own), the others still go ahead, and the page lists the areas that failed with what to do. A database error can be retried, because customers who already have a working link are skipped. An area with more than 500 ticked customers needs fewer ticked in one run. A run where nobody needs a link records no batches. The result page shows a section for each area, with its own CSV.
+- **Service-day prerequisite:** before making any links, the server rechecks upcoming days in the chosen year for areas of the selected recipients who would receive new links. For All areas this uses the existing first-property owning-area rule. A missing day setup blocks the whole request before any batch or link is made; unrelated, unticked areas do not block it. A recipient whose owning property has no area must be assigned to one with service days first. Past days and days in another year do not satisfy the prerequisite. Later batch-size/database failures remain independent per area as described above.
+- **Code:** `src/models/rebooking.js`, `src/controllers/rebooking.js`, `src/controllers/areas.js`, `src/utils/rebookingContext.js`.
 - **Gaps:** the first property decides a multi-property customer's area, which stands in for "the residence" until properties have a type (on the [roadmap](../product/roadmap.md)). The app does not record that a customer replied by phone, only that a link was made. A company that serves more than once a year, or whose season spans New Year, is on the [roadmap](../product/roadmap.md).
 
 ## Known gaps in the whole process
@@ -201,6 +205,7 @@ Review submissions reject a filled hidden honeypot with 403 before validating or
 
 | Date | Change |
 | --- | --- |
+| 2026-12-04 | Rebooking requires upcoming service days in the chosen year before making links, guides staff through existing area pages, and preserves area/year on the return to rebooking and link results. All-area checks cover the selected recipients' owning areas. No new pages, routes, roles or database schema; the full-document verification date is unchanged. |
 | 2026-12-03 | Added shared staff workflow navigation and contextual next-step links to existing import, area/day, batching, request, booking and route screens. Area/date context is carried where available. No page, route, role or process rule changed; the full-document verification date is unchanged. |
 | 2026-12-03 | Added an embedded Mermaid overview of the existing customer lifecycle, public-form matching, request statuses, tentative bookings and next-season rebooking. No page, role or process rule changed; the full-document verification date is unchanged. |
 | 2026-12-03 | Generic scheduling (both steps), reviews and contact reject a filled hidden honeypot before submission validation or writes. Company-specific contact and scheduling use the same rule. No page or role changed; the other steps were not re-verified. |
