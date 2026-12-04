@@ -2,9 +2,9 @@
 
 Status: Built on both sides. Routemaster has the staff pages and both API routes. The Messenger app has the batch screen (its PR 16, version 1.2.0). Mason reported on 2026-11-18 that it is shipped and tested in production. Decided on 2026-11-04 in [ADR 0015](../adr/0015-messenger-handoff-api.md): the public host is `https://routemaster-8w24.onrender.com`, Routemaster is the source of truth for who was texted, and consent and opt-out handling is a roadmap item. The open questions below that are not marked answered stay open ([issue 37](https://github.com/masontuft/routemaster/issues/37)).
 
-This file is written to be handed to the Sprinkler Messenger project (React Native). It describes the feature from both sides so the mobile app can be built against it. The Messenger facts below were checked against its code on 2026-11-04 (read-only), and are listed under "What Messenger does today".
+This file describes the integration from both sides. The historical Messenger notes below were checked against its code on 2026-11-04 (read-only). The current built status above comes from Mason's 2026-11-18 production report. On 2026-12-03 Mason kept the batch limit at 500 and texted customer-link expiry at 30 days; dispatcher phone count remains unknown.
 
-## What Messenger does today
+## Messenger before the batch screen (historical)
 
 Checked in `/Users/masontuft/GitHub/TSB/SprinklerMessenger` on 2026-11-04. **This list is out of date.** It is what Messenger did before the batch screen was built. Since then Messenger reads the `batch/<token>` link, sends each customer their own message, and reports results back; see `docs/routemaster-batch.md` in the Messenger repo.
 
@@ -49,7 +49,7 @@ Text version: the dispatcher creates a batch in Routemaster and gets a deep link
 
 ## Deep link
 
-Two forms are possible. Decide with the Messenger project which to build first.
+The custom scheme is built first, as decided in ADR 0015. Universal links remain later work.
 
 | Form | Example | Notes |
 | --- | --- | --- |
@@ -126,11 +126,11 @@ These are from general knowledge, not verified against the current Messenger cod
 
 ## Security
 
-- The batch token is a bearer secret. Generate 32 random bytes, store only a hash, and expire it (suggested: 1 hour, one successful fetch).
+- The batch token is a bearer secret: 32 random bytes, with only a hash stored. Fetching expires after 1 hour and results after 24 hours. Repeat fetches follow ADR 0015: skip recipients marked sent and replace links minted by earlier fetches for the others.
 - The batch response contains phone numbers and working magic links, so it is personal data. Serve it only over TLS, never log it, and send `Cache-Control: no-store`.
-- A deep link sent by email can be forwarded or read. Short expiry and the single fetch limit the damage. Sending the link to a specific device (for example a messaging channel only the dispatcher uses) is safer than email.
+- A deep link sent by email can be forwarded or read. Its short fetch window limits the damage, but it can be fetched repeatedly within that window. Sending the link to a specific device (for example a messaging channel only the dispatcher uses) is safer than email.
 - Rate limit both endpoints per IP.
-- A magic link inside a text is a bearer link too. The expiry from ADR 0012 applies (30 days by default). Consider a shorter expiry for texted links.
+- A magic link inside a text is a bearer link too. Mason reaffirmed the 30-day default from ADR 0012 on 2026-12-03; no separate shorter default for texted links is planned.
 - Routemaster logs which user created the batch (`created_by`) and when each recipient was sent.
 
 ## Routemaster work (not in Messenger)
@@ -151,12 +151,12 @@ These are from general knowledge, not verified against the current Messenger cod
 6. An expired token shows a clear error in the app and returns 404 from the API.
 7. No phone number or magic link is written to device storage or server logs.
 
-## Open questions
+## Decisions and remaining question
 
-1. Answered 2026-11-04: no. Messenger's queue sends one shared template, so it needs a per-recipient body.
+1. Historically answered 2026-11-04: no, the old queue sent one shared template. Superseded by the batch screen shipped and production-tested according to Mason on 2026-11-18: each customer receives their own message and link.
 2. Answered 2026-11-04: the user taps Send in the text composer for each message.
 3. Custom scheme first (needs only a dev build). Universal links on `https://routemaster-8w24.onrender.com/m/<token>` later.
-4. Does the dispatcher use one phone, or several? Open.
-5. What batch size is realistic given carrier filtering? Open. The existing batch limit is 500.
+4. Does the dispatcher use one phone, or several? Unknown (Mason, 2026-12-03); retain as an open operational question and make no device-count assumption.
+5. Mason chose to keep the existing 500-customer batch limit on 2026-12-03. This is an application limit, not evidence of a carrier-safe sending volume.
 6. Answered 2026-11-04 for now: owners text from their own business phones, so opt-out handling is not built. It is on the [roadmap](../product/roadmap.md).
-7. Should a texted magic link expire sooner than 30 days? Open.
+7. Previously open: whether texted magic links should expire sooner. Answered by Mason on 2026-12-03: keep the 30-day default.
