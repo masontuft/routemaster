@@ -1,6 +1,12 @@
 <%- include("../partials/head") %>
 <h1>Send Scheduling Links</h1>
 <%- include("../partials/errors") %>
+<% if (values.areaId) { %>
+    <p class="workflow-actions">
+        <a href="/staff/areas/<%= values.areaId %>">Manage Area Days</a>
+        <a href="/staff/messenger-batches/new?areaId=<%= values.areaId %>">Use Messenger for This Area</a>
+    </p>
+<% } %>
 <p>This makes one scheduling link for each customer who has a property in an area. It does not send anything. You get a
     list to copy into your texting tool.</p>
 <form method="get" action="/staff/link-batches/new">

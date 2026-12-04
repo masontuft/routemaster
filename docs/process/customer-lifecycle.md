@@ -62,6 +62,14 @@ Completed and Cancelled are final for a request, not for the customer record. Re
 - **Update the date above** only after re-reading the steps against the code, not when only a typo is fixed.
 - **Record the change** in the list at the bottom.
 
+## Moving between staff tasks
+
+The existing staff screens and owner import screens share a **Staff Workflow** navigation row: Customers, Areas & Days, Rebooking, Send Links, Messenger, Requests, Day Board and Routes. Owners also see Import. The current section is marked, and the links wrap on phones. Customer and public pages do not show this navigation.
+
+An area's page links straight to Messenger, manual scheduling links and rebooking with that area selected. Each area day opens the day board or route builder for that date. The link-preview and Messenger-preview pages link back to that area's days. The day board and route builder link to each other with their displayed date, including after a booking submission. Request details use the scheduled date when present, otherwise the preferred date, to open the day board; scheduled requests also link to that day's route.
+
+Import results link to area setup, customer review and rebooking. Link results and Messenger batch screens provide next-step links to requests, booking and further outreach where appropriate. Navigation links only open existing pages: they do not save edits, create batches, send messages or book jobs. Save forms, copy one-time links or download their CSV before leaving the page.
+
 ## The people
 
 | Role | Does |
@@ -193,6 +201,7 @@ Review submissions reject a filled hidden honeypot with 403 before validating or
 
 | Date | Change |
 | --- | --- |
+| 2026-12-03 | Added shared staff workflow navigation and contextual next-step links to existing import, area/day, batching, request, booking and route screens. Area/date context is carried where available. No page, route, role or process rule changed; the full-document verification date is unchanged. |
 | 2026-12-03 | Added an embedded Mermaid overview of the existing customer lifecycle, public-form matching, request statuses, tentative bookings and next-season rebooking. No page, role or process rule changed; the full-document verification date is unchanged. |
 | 2026-12-03 | Generic scheduling (both steps), reviews and contact reject a filled hidden honeypot before submission validation or writes. Company-specific contact and scheduling use the same rule. No page or role changed; the other steps were not re-verified. |
 | 2026-11-23 | A Messenger batch can be staged again only once (migration 035 adds `restaged_from`): a second try, from a double click, a refresh or another tab, is refused and points at the batch the first made, and the two batch pages link to each other. Other steps were not re-read, so the "Last verified" date is unchanged. |

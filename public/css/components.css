@@ -144,6 +144,75 @@ body > footer {
     padding: var(--space-4) max(var(--space-4), var(--safe-right)) max(var(--space-4), var(--safe-bottom)) max(var(--space-4), var(--safe-left));
 }
 
+/* Direct links between existing staff tasks, with room to wrap on phones. */
+.workflow-nav {
+    margin-block-end: var(--space-5);
+    padding-block-end: var(--space-4);
+    border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.workflow-nav ul,
+.workflow-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+    max-inline-size: none;
+}
+
+.workflow-nav ul {
+    margin: 0;
+}
+
+.workflow-nav li {
+    display: flex;
+    flex: 1 1 8rem;
+    margin: 0;
+    min-inline-size: 0;
+}
+
+.workflow-nav a,
+.workflow-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--target-min);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-control);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.workflow-nav a {
+    inline-size: 100%;
+}
+
+.workflow-nav a:hover,
+.workflow-actions a:hover {
+    background: var(--color-surface);
+    text-decoration: underline;
+}
+
+.workflow-nav a:active,
+.workflow-actions a:active {
+    box-shadow: inset 0 0 0 1px var(--color-text);
+}
+
+.workflow-nav a[aria-current="location"] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: var(--weight-strong);
+    text-decoration: underline;
+}
+
+@media (min-width: 48rem) {
+    .workflow-nav li {
+        flex: 0 1 auto;
+    }
+}
+
 /* Buttons: solid primary, outlined secondary. Links are the tertiary action. */
 button {
     font: inherit;

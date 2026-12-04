@@ -1,6 +1,10 @@
 <%- include("../partials/head") %>
 <h1>Stage Links for Messenger</h1>
 <%- include("../partials/errors") %>
+<p class="workflow-actions">
+    <% if (values.areaId) { %><a href="/staff/areas/<%= values.areaId %>">Manage Area Days</a><% } %>
+    <a href="/staff/messenger-batches">See Past Batches</a>
+</p>
 <p>This stages a batch of an area's customers for Sprinkler Messenger on your phone. Nothing is sent from here. You get
     a link that opens the batch in Messenger, where you review it and send each text. A customer's scheduling link is
     made only when Messenger opens the batch.</p>
@@ -38,5 +42,4 @@
         </form>
     <% } %>
 <% } %>
-<p><a href="/staff/messenger-batches">Past Messenger batches</a></p>
 <%- include("../partials/foot") %>

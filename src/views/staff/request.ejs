@@ -17,6 +17,13 @@
     <% if (request.notes) { %><dt>Notes</dt><dd><%= request.notes %></dd><% } %>
     <dt>Referred by</dt><dd><%= request.referred_by || "None" %></dd>
 </dl>
+<% const workDay = request.scheduled_date || request.preferred_date; %>
+<% if (workDay && ["Requested", "Scheduled"].includes(request.status)) { %>
+    <p class="workflow-actions">
+        <a href="/staff/day-board?day=<%= workDay %>">Open Day Board for <%= workDay %></a>
+        <% if (request.status === "Scheduled") { %><a href="/staff/routes?day=<%= workDay %>">Plan This Day's Route</a><% } %>
+    </p>
+<% } %>
 <form method="post" action="/staff/requests/<%= request.id %>/referrer">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <label>Referred by <input type="text" name="referredBy" maxlength="100" value="<%= request.referred_by ?? "" %>"></label>

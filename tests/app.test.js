@@ -4,8 +4,67 @@ import { test } from "node:test";
 import assert from "node:assert";
 import request from "supertest";
 import express from "express";
+import ejs from "ejs";
 import createApp from "../src/app.js";
 import errorHandler from "../src/middleware/errorHandler.js";
+
+const headTemplate = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "views", "partials", "head.ejs");
+
+function renderHead(values = {}) {
+    return ejs.renderFile(headTemplate, {
+        title: "Staff", currentPath: "/staff", user: { role: "dispatcher", displayName: "Dispatcher" },
+        csrfToken: "test-token", ...values,
+    });
+}
+
+test("staff workflow navigation carries the displayed area and marks the current section", async () => {
+    for (const context of [{ area: { id: 7 } }, { values: { areaId: 7 } }, { choice: 7 }]) {
+        const html = await renderHead({ currentPath: "/staff/areas/7", ...context });
+        const navigation = html.match(/<nav class="workflow-nav"[\s\S]*?<\/nav>/)[0];
+
+        assert.ok(navigation.includes('href="/staff/messenger-batches/new?areaId=7"'));
+        assert.ok(navigation.includes('href="/staff/link-batches/new?areaId=7"'));
+        assert.ok(navigation.includes('href="/staff/rebooking?areaId=7"'));
+        assert.match(navigation, /href="\/staff\/areas\/7" aria-current="location"/);
+        assert.strictEqual([...navigation.matchAll(/aria-current=/g)].length, 1);
+        assert.doesNotMatch(navigation, /\/admin\/import/);
+    }
+});
+
+test("workflow navigation carries the displayed day between booking and routing", async () => {
+    for (const context of [
+        { day: "2027-01-15" },
+        { request: { preferred_date: "2027-01-15" } },
+        { request: { preferred_date: "2027-01-10", scheduled_date: "2027-01-15" } },
+    ]) {
+        const html = await renderHead({ currentPath: "/staff/day-board/schedule", ...context });
+        assert.ok(html.includes('href="/staff/day-board?day=2027-01-15"'));
+        assert.ok(html.includes('href="/staff/routes?day=2027-01-15"'));
+        assert.match(html, /href="\/staff\/day-board\?day=2027-01-15" aria-current="location"/);
+    }
+});
+
+test("only staff work pages show workflow navigation and only owners see its import link", async () => {
+    const owner = await renderHead({ user: { role: "owner" }, currentPath: "/admin/import/preview" });
+    const navigation = owner.match(/<nav class="workflow-nav"[\s\S]*?<\/nav>/)[0];
+    assert.match(navigation, /href="\/admin\/import" aria-current="location"/);
+
+    for (const values of [
+        { user: undefined }, { user: { role: "customer" } },
+        { currentPath: "/" }, { currentPath: "/account/email" }, { currentPath: "/staff-lookalike" },
+    ]) {
+        assert.doesNotMatch(await renderHead(values), /aria-label="Staff Workflow"/);
+    }
+});
+
+test("workflow links discard invalid area and date context and preserve the all-area fallback", async () => {
+    for (const areaId of ["all", "invalid", -2, "7\" onclick=\"bad"]) {
+        const html = await renderHead({ values: { areaId }, day: "bad-date" });
+        const navigation = html.match(/<nav class="workflow-nav"[\s\S]*?<\/nav>/)[0];
+        assert.doesNotMatch(navigation, /\?areaId=|\?day=|onclick=/);
+        assert.ok(navigation.includes('href="/staff/areas"'));
+    }
+});
 
 test("GET / renders the home page", async () => {
     const res = await request(createApp({ sessionSecret: "test-secret" })).get("/");

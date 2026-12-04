@@ -109,6 +109,24 @@ test("a single day is added once, and a past or malformed day is refused", async
     assert.deepStrictEqual(await daysOf(id), [day]);
 });
 
+test("area days link directly to Messenger and the selected day's booking and route pages", async () => {
+    const id = await newArea();
+    const dispatcher = await agentFor("dispatcher");
+    const day = inDays(3);
+    await Area.addDays(pool, 1, id, [day]);
+
+    const area = await dispatcher.get(`/staff/areas/${id}`);
+    assert.strictEqual(area.status, 200);
+    assert.ok(area.text.includes(`href="/staff/messenger-batches/new?areaId=${id}"`));
+    assert.ok(area.text.includes(`href="/staff/day-board?day=${day}"`));
+    assert.ok(area.text.includes(`href="/staff/routes?day=${day}"`));
+
+    const messenger = await dispatcher.get(`/staff/messenger-batches/new?areaId=${id}`);
+    assert.strictEqual(messenger.status, 200);
+    assert.ok(messenger.text.includes(`href="/staff/areas/${id}"`));
+    assert.match(messenger.text, new RegExp(`<option value="${id}" selected>Oakwood`));
+});
+
 test("a weekday between two dates adds exactly those weekdays", async () => {
     const id = await newArea();
     const owner = await agentFor("owner");
