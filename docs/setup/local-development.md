@@ -33,6 +33,25 @@ pnpm start
 - The generic scheduling page is `/schedule`.
 - CI (`.github/workflows/ci.yml`) runs a frozen install, lint, and test on pull requests and pushes to `main`. The workflow starts a `postgres:16` service and sets `TEST_DATABASE_URL`.
 
+## Seeded Route Locations
+
+The eight sample customers have fictional identities and 555 phone numbers, but their properties use real public venues in Idaho Falls. Willow Creek and Heron Landing are sample area labels for the downtown and southern Idaho Falls clusters, respectively; the southern cluster includes Tautphaus Park and nearby venues. Property notes identify these as test locations, not actual service accounts for the venues.
+
+| Sample Area | Public Location | Address in Idaho Falls, ID 83402 |
+| --- | --- | --- |
+| Willow Creek | [Idaho Falls Public Library](https://www.ifpl.org/) | 457 W Broadway St |
+| Willow Creek | [Colonial Theater](https://www.idahofallsarts.org/) | 450 A St |
+| Willow Creek | [Museum of Idaho](https://museumofidaho.org/) | 200 N Eastern Ave |
+| Willow Creek | [The Art Museum of Eastern Idaho](https://www.theartmuseum.org/past-exhibits) | 300 S Capital Ave |
+| Heron Landing | [Idaho Falls Zoo](https://idahofallsidaho.gov/855/Contact) | 2940 Carnival Way |
+| Heron Landing | [Senior Citizens Community Center](https://www.ifsccc.org/contact-us) | 535 W 21st St |
+| Heron Landing | [Joe Marmo / Wayne Lehto Ice Arena](https://www.idahofallsidaho.gov/785/Ice-Arena) | 390 Rogers St |
+| Heron Landing | [Tautphaus Park](https://www.idahofallsidaho.gov/Calendar.aspx?EID=3672) | 2800 S Boulevard |
+
+The route starts at [City Hall, 308 Constitution Way, Idaho Falls, ID 83402](https://www.idahofallsidaho.gov/376/City-Clerk). Addresses and fixed map points were checked on 2026-12-04 through the listed venue pages and the app's OpenStreetMap Nominatim lookup. Map data: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+Seeding stores these map points without network calls. Rebuilding a route still uses the normal geocoder for its starting address and needs network access. Map links contain the real street addresses. Existing seeded data is not overwritten by rerunning `pnpm seed:test`; `pnpm seed:test --reset` recreates the entire disposable test database with the updated fixtures.
+
 ## Database
 
 Tests use only the database in `TEST_DATABASE_URL`. See [ADR 0011](../adr/0011-testing-and-ci.md). Each test file makes and drops its own schema inside that database, so `pnpm seed:test` data in the `public` schema is not touched by `pnpm test`.
