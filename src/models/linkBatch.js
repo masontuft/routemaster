@@ -1,6 +1,7 @@
 import { withTransaction } from "../db/transaction.js";
 import { normalizePhone } from "../utils/normalize.js";
 import * as AccessLink from "./accessLink.js";
+import { todayString } from "../utils/validation.js";
 
 export const MAX_BATCH = 500;
 export const MAX_DAYS = 120;
@@ -126,7 +127,9 @@ export async function preview(pool, companyId, areaId, { includeActive = false }
 // With recordEmpty false, a run that would make no links records no batch (batchId null), so a repeat run over many
 // areas does not leave a row of zeros for each.
 export async function create(pool, companyId, options) {
-    const { areaId, createdBy, days, includeActive = false, customerIds = null, recordEmpty = true } = options;
+    const {
+        areaId, createdBy, days, includeActive = false, customerIds = null, recordEmpty = true, requiredYear = null,
+    } = options;
 
     if (!Number.isInteger(days) || days < 1 || days > MAX_DAYS) {
         throw new RangeError(`days must be a whole number from 1 to ${MAX_DAYS}`);
@@ -163,6 +166,18 @@ export async function create(pool, companyId, options) {
             return { batchId: null, rows: [], skippedActive: skippedActive.length, noPhone: noPhoneList };
         }
 
+        // The parent row stays locked through commit. Calendar removal takes the same lock.
+        if (requiredYear !== null && toLink.length > 0) {
+            const available = await client.query(
+                `SELECT 1 FROM area_days WHERE subdivision_id = $1 AND day >= $2::date
+                   AND day >= make_date($3::int, 1, 1) AND day < make_date($3::int + 1, 1, 1) LIMIT 1`,
+                [areaId, todayString(), requiredYear],
+            );
+            if (available.rowCount === 0) {
+                return { error: "service_days", year: requiredYear };
+            }
+        }
+
         const batch = await client.query(
             `INSERT INTO link_batches
                  (subdivision_id, created_by, days, links_created, skipped_no_phone, skipped_active, company_id)
@@ -190,7 +205,7 @@ export async function create(pool, companyId, options) {
 // create's result plus its area; the "no area" group runs through create with areaId null, which the ids narrow to
 // just that group.
 export async function createForAllAreas(
-    pool, companyId, { createdBy, days, includeActive = false, customerIds = null },
+    pool, companyId, { createdBy, days, includeActive = false, customerIds = null, requiredYear = null },
 ) {
     const groups = await groupByOwningArea(pool, companyId, customerIds);
     const sections = [];
@@ -200,7 +215,8 @@ export async function createForAllAreas(
 
         try {
             const result = await create(pool, companyId, {
-                areaId, createdBy, days, includeActive, customerIds: group.customerIds, recordEmpty: false,
+                areaId, createdBy, days, includeActive, customerIds: group.customerIds,
+                recordEmpty: false, requiredYear,
             });
             sections.push({ areaId, areaName, ...result });
         } catch (error) {

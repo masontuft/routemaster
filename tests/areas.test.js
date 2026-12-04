@@ -227,3 +227,49 @@ test("day input is checked against a fixed today", () => {
     assert.strictEqual(validateAreaDays({}, today).errors.length > 0, true);
     assert.deepStrictEqual(validateAreaDays({ weekday: "1", from: "2026-11-03", to: "2026-11-05" }, today).days, []);
 });
+
+test("all-area rebooking context survives day-range saves, validation errors and area-list navigation", async () => {
+    const id = await newArea();
+    const year = new Date().getUTCFullYear() + 1;
+    const dispatcher = await agentFor("dispatcher");
+    const query = `?rebookingYear=${year}&rebookingArea=all`;
+    const context = { rebookingYear: String(year), rebookingArea: "all" };
+    const page = `/staff/areas/${id}${query}`;
+    const from = `${year}-01-01`;
+    const to = `${year}-01-01`;
+    const weekday = String(new Date(`${from}T00:00:00Z`).getUTCDay());
+
+    const saved = await send(dispatcher, page, `/staff/areas/${id}/days`, { ...context, from, to, weekday });
+    assert.strictEqual(saved.status, 303);
+    assert.strictEqual(saved.headers.location, page);
+    const ready = await dispatcher.get(page);
+    assert.ok(ready.text.includes(`href="/staff/rebooking?areaId=all&amp;year=${year}"`));
+    assert.match(ready.text, /name="rebookingArea" value="all"/);
+    assert.ok(ready.text.includes(`href="/staff/areas?rebookingYear=${year}&amp;rebookingArea=all"`));
+
+    const invalid = await send(dispatcher, page, `/staff/areas/${id}/days`, { ...context, day: "bad" });
+    assert.strictEqual(invalid.status, 400);
+    assert.ok(invalid.text.includes(`href="/staff/rebooking?areaId=all&amp;year=${year}"`));
+
+    const list = await dispatcher.get(`/staff/areas${query}`);
+    assert.strictEqual(list.status, 200);
+    assert.match(list.text, new RegExp(`${year} Service Days`));
+    assert.ok(list.text.includes(`/staff/areas/${id}?rebookingYear=${year}&amp;rebookingArea=all`));
+    const cities = await send(dispatcher, `/staff/areas${query}`, "/staff/areas/cities", {
+        ...context, [`city_${id}`]: "Rexburg",
+    });
+    assert.strictEqual(cities.headers.location, `/staff/areas${query}`);
+});
+
+test("an invalid rebooking return context is discarded and a distant year explains the date horizon", async () => {
+    const id = await newArea();
+    const dispatcher = await agentFor("dispatcher");
+    const invalid = await dispatcher.get(`/staff/areas/${id}?rebookingYear=bad&rebookingArea=https://example.com`);
+    assert.strictEqual(invalid.status, 200);
+    assert.doesNotMatch(invalid.text, /Return to Rebooking for|name="rebookingYear"/);
+
+    const year = new Date().getUTCFullYear() + 3;
+    const distant = await dispatcher.get(`/staff/areas/${id}?rebookingYear=${year}&rebookingArea=${id}`);
+    assert.match(distant.text, /No dates in .* are within the next 366 days/);
+    assert.match(distant.text, /<button type="submit" disabled>Add Day/);
+});

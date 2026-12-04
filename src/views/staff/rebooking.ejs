@@ -17,6 +17,19 @@
     <button type="submit">Show Customers</button>
 </form>
 <% if (choice) { %>
+    <h2>1. Set Up <%= year %> Service Days</h2>
+    <p id="service-day-setup">Each area needs an upcoming service day in <%= year %> before you can make rebooking links for its customers.
+        The year above selects the outreach list; customers still choose from their area's upcoming service days.</p>
+    <ul>
+        <% setup.forEach((area) => { %>
+            <li>
+                <strong><%= area.areaName %>:</strong>
+                <%= area.ready ? `${area.days} upcoming service ${area.days === 1 ? "day" : "days"} in ${year}` : `Needs service days in ${year}` %>
+                <span class="workflow-actions"><a href="<%= area.setupUrl %>"><%= area.areaId ? `Set Up ${year} Service Days` : "Assign Customer Areas" %></a></span>
+            </li>
+        <% }); %>
+    </ul>
+    <h2>2. Choose Customers</h2>
     <p><%= counts.not_yet_booked %> not yet booked, <%= counts.declined %> declined, <%= counts.never_served %> never served,
         <%= counts.booked %> already booked.</p>
     <% if (choice === "all") { %>
@@ -29,7 +42,7 @@
         <input type="hidden" name="year" value="<%= year %>">
         <% const titles = { not_yet_booked: "Not Yet Booked", declined: "Declined", never_served: "Never Served", booked: "Already Booked" }; %>
         <% groups.forEach((group) => { %>
-            <h2><%= titles[group.key] %></h2>
+            <h3><%= titles[group.key] %></h3>
             <% if (group.key !== "booked" && group.customers.length > 0) { %>
                 <p hidden data-needs-script>
                     <button type="button" data-select="all" data-group="<%= group.key %>">Select All</button>
@@ -47,7 +60,8 @@
                                 <tr>
                                     <td>
                                         <% if (group.key !== "booked") { %>
-                                            <input type="checkbox" name="customerIds" value="<%= customer.id %>" data-group="<%= group.key %>" data-textable="<%= customer.textable ? "1" : "0" %>" aria-label="Make a link for <%= customer.name %>"<%= group.key === "not_yet_booked" && customer.textable ? " checked" : "" %>>
+                                            <input type="checkbox" name="customerIds" value="<%= customer.id %>" data-group="<%= group.key %>" data-textable="<%= customer.textable ? "1" : "0" %>" aria-label="Make a link for <%= customer.name %>"<%= customer.checked ? " checked" : "" %><% if (!customer.ready) { %> disabled aria-describedby="service-day-setup"<% } %>>
+                                            <% if (!customer.ready) { %><small>Set up service days first.</small><% } %>
                                         <% } %>
                                     </td>
                                     <td><a href="/staff/customers/<%= customer.id %>"><%= customer.name %></a></td>
@@ -63,15 +77,17 @@
                 </div>
             <% } %>
         <% }); %>
-        <h2>Make Links</h2>
+        <h2>3. Prepare Links for Messenger</h2>
+        <p>After making links, use Stage for Messenger on the results page to prepare the selected customers' messages.</p>
         <p hidden data-ticked></p>
-        <label><input type="checkbox" name="includeActive" value="1"> Also include customers who already have a working link</label>
+        <label><input type="checkbox" name="includeActive" value="1"<%= includeActive ? " checked" : "" %>> Also include customers who already have a working link</label>
         <label for="days">Link Lifetime (Days)</label>
         <input id="days" name="days" type="number" min="1" max="120" value="<%= days %>" required>
         <label for="template">Message</label>
         <textarea id="template" name="template" maxlength="500" required><%= template %></textarea>
         <p>Use <code>{name}</code> for the customer's name and <code>{link}</code> for their link.</p>
-        <button type="submit">Make Links for Ticked</button>
+        <button type="submit"<%= canMakeLinks ? "" : " disabled" %>>Make Links for Ticked</button>
+        <% if (!canMakeLinks) { %><p>Set up service days above to continue.</p><% } %>
     </form>
 <% } %>
 <script type="module" src="/js/rebooking.js"></script>

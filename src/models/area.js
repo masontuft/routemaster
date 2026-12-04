@@ -5,17 +5,20 @@ import { normalizeName } from "../utils/normalize.js";
 // them here. days are 'YYYY-MM-DD' strings (to_char), so no time zone can shift a date.
 
 // Every function here takes the company first (ADR 0018). An area of another company is "not found".
-export async function list(pool, companyId, today) {
+// With a year, count only upcoming days in that year; ordinary area pages keep their all-upcoming count.
+export async function list(pool, companyId, today, year = null) {
     const { rows } = await pool.query(
         `SELECT subdivisions.id, subdivisions.name,
                 subdivisions.city,
                 (SELECT count(*)::int FROM properties WHERE properties.subdivision_id = subdivisions.id) AS properties,
                 (SELECT count(*)::int FROM area_days
-                  WHERE area_days.subdivision_id = subdivisions.id AND area_days.day >= $1::date) AS upcoming_days
+                  WHERE area_days.subdivision_id = subdivisions.id AND area_days.day >= $1::date
+                    AND ($3::int IS NULL OR (area_days.day >= make_date($3::int, 1, 1)
+                         AND area_days.day < make_date($3::int + 1, 1, 1)))) AS upcoming_days
          FROM subdivisions
          WHERE subdivisions.company_id = $2
          ORDER BY subdivisions.name, subdivisions.id`,
-        [today, companyId],
+        [today, companyId, year],
     );
     return rows;
 }
@@ -96,13 +99,18 @@ export async function addDays(pool, companyId, id, days) {
 }
 
 export async function removeDay(pool, companyId, id, day) {
-    const result = await pool.query(
-        `DELETE FROM area_days USING subdivisions
-         WHERE area_days.subdivision_id = $1 AND area_days.day = $2::date
-           AND subdivisions.id = area_days.subdivision_id AND subdivisions.company_id = $3`,
-        [id, day, companyId],
-    );
-    return result.rowCount === 1;
+    return withTransaction(pool, async (client) => {
+        const area = await client.query(
+            "SELECT id FROM subdivisions WHERE id = $1 AND company_id = $2 FOR UPDATE", [id, companyId],
+        );
+        if (area.rowCount === 0) {
+            return false;
+        }
+        const result = await client.query(
+            "DELETE FROM area_days WHERE subdivision_id = $1 AND day = $2::date", [id, day],
+        );
+        return result.rowCount === 1;
+    });
 }
 
 // Sets the area's city (blank clears it). Properties in the area that have no city of their own were looked up, or
