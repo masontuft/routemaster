@@ -69,6 +69,9 @@
             </tbody>
         </table>
     </div>
+    <p class="workflow-actions">
+        <a href="/staff/routes?day=<%= day %>">Plan Route for <%= day %></a>
+    </p>
 <% } %>
 <% if (allowTentative && day >= today) { %>
     <h2>Not Confirmed Yet</h2>
