@@ -4,6 +4,56 @@
 
 This is the end-to-end process as the app does it today: how a customer gets onto the list, hears about service, picks a day, is booked, and is driven to. It is a living document. Processes change, so the sections below say where each step lives in the code, and a test keeps the page paths in this file honest.
 
+## Lifecycle flow
+
+The main path follows steps 1–9 below. Visitors can also enter through the public scheduling form, and existing customers can log in directly. Staff means an owner or dispatcher; importing is owner-only. Dashed arrows show the optional tentative-booking path, which requires the owner option and eligible returning customers.
+
+```mermaid
+flowchart TD
+    import["Owner: import customers, properties and past jobs"]
+    areas["Staff: set up areas and service days"]
+    outreach["Staff: share personal links manually or through Sprinkler Messenger"]
+    openLink["Customer: open personal link and press Continue"]
+    login["Customer: log in directly"]
+    choose["Customer: choose property, service and preferred day"]
+    publicForm["Visitor: submit public scheduling form"]
+    matched{"Name, phone and street match an existing customer?"}
+    needsReview["Needs Review: request linked to a lead"]
+    resolve["Staff: match to an existing customer or create one"]
+    requested["Requested: waiting for staff to book a day"]
+    scheduled["Scheduled: staff have booked the day"]
+    route["Staff: locate properties and build the daily route"]
+    completed["Staff: perform service and mark Completed"]
+    review["Customer: optionally leave a review"]
+    rebook["Next season: staff select customers for fresh outreach"]
+    cancelled["Cancelled: this request ends"]
+    tentative["Staff: pencil in an eligible customer as Scheduled, tentative"]
+
+    import --> areas --> outreach --> openLink --> choose --> requested
+    login --> choose
+    publicForm --> matched
+    matched -->|Yes| requested
+    matched -->|No| needsReview --> resolve --> requested
+    requested -->|Staff book a day| scheduled
+    scheduled --> route --> completed
+    completed --> review --> rebook
+    completed --> rebook
+    rebook --> outreach
+
+    needsReview -->|Staff cancel| cancelled
+    requested -->|Cancel| cancelled
+    scheduled -->|Cancel| cancelled
+    scheduled -->|Staff reschedule| scheduled
+
+    areas -.->|Owner option enabled| tentative
+    tentative -.->|Customer confirms or staff record confirmation| scheduled
+    tentative -.->|Customer chooses another day| requested
+    tentative -.->|Customer declines| cancelled
+    tentative -.->|Include while owner option is on| route
+```
+
+Completed and Cancelled are final for a request, not for the customer record. Rebooking starts a new request cycle. A tentative booking is already Scheduled and can be routed while the owner option is on; confirmation is not a prerequisite for that route. The normal linked-customer form limits day choices when the property's area has upcoming service days. A date submitted through the public form remains a preference until staff book it.
+
 ## How to keep this current
 
 - **Change the process, change this file in the same pull request.** Any work that adds, removes or renames a page in the steps below, or changes who may do a step, a rule, or a status, updates this file.
@@ -143,6 +193,7 @@ Review submissions reject a filled hidden honeypot with 403 before validating or
 
 | Date | Change |
 | --- | --- |
+| 2026-12-03 | Added an embedded Mermaid overview of the existing customer lifecycle, public-form matching, request statuses, tentative bookings and next-season rebooking. No page, role or process rule changed; the full-document verification date is unchanged. |
 | 2026-12-03 | Generic scheduling (both steps), reviews and contact reject a filled hidden honeypot before submission validation or writes. Company-specific contact and scheduling use the same rule. No page or role changed; the other steps were not re-verified. |
 | 2026-11-23 | A Messenger batch can be staged again only once (migration 035 adds `restaged_from`): a second try, from a double click, a refresh or another tab, is refused and points at the batch the first made, and the two batch pages link to each other. Other steps were not re-read, so the "Last verified" date is unchanged. |
 | 2026-11-23 | Staff can stage a Messenger batch again from `/staff/messenger-batches/:id` (a new batch for everyone not marked sent, with a new link; the old batch's link stops opening). A required checkbox guards against texting customers Messenger never reported on twice. Other steps were not re-read, so the "Last verified" date is unchanged. |
