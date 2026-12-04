@@ -115,6 +115,7 @@ test("booking schedules the ticked requests for that day and writes history", as
 
     assert.strictEqual(res.status, 200);
     assert.match(res.text, /Scheduled 2 for/);
+    assert.ok(res.text.includes(`href="/staff/routes?day=${inDays(3)}"`));
     assert.deepStrictEqual(await statusOf(first), { status: "Scheduled", day: inDays(3) });
     assert.deepStrictEqual(await statusOf(second), { status: "Scheduled", day: inDays(3) });
     assert.strictEqual((await statusOf(third)).status, "Requested");

@@ -133,6 +133,7 @@ test("the page counts booked jobs and offers to find locations, with the start a
     assert.match(page.text, /2 booked: 0 with a map point, 2 still to look up/);
     assert.match(page.text, /Find Locations/);
     assert.match(page.headers["cache-control"], /no-store/);
+    assert.ok(page.text.includes(`href="/staff/day-board?day=${DAY}"`));
     assert.ok(page.text.includes('value="0 Depot Rd, Rexburg"') === false, "no build form until something is located");
 });
 

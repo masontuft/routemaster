@@ -8,6 +8,10 @@
     <input id="day" name="day" type="date" value="<%= day %>" required>
     <button type="submit">Show Day</button>
 </form>
+<p class="workflow-actions">
+    <a href="/staff/routes?day=<%= day %>">Plan Route for <%= day %></a>
+    <a href="/staff/requests">Review All Requests</a>
+</p>
 <% if (busyDays.length > 0) { %>
     <h2>Days with Waiting Requests</h2>
     <ul>

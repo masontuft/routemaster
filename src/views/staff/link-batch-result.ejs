@@ -58,5 +58,11 @@
 <% if (skippedActive > 0) { %>
     <p><%= skippedActive %> <%= skippedActive === 1 ? "customer was" : "customers were" %> skipped because they already have a working link.</p>
 <% } %>
-<p><a href="/staff">Staff Dashboard</a></p>
+<h2>Next Steps</h2>
+<p>Copy or download the links above before leaving this page.</p>
+<p class="workflow-actions">
+    <a href="/staff/requests?status=Requested">Review Incoming Requests</a>
+    <a href="/staff/rebooking">Return to Rebooking</a>
+    <a href="/staff/areas">Manage Area Days</a>
+</p>
 <%- include("../partials/foot") %>

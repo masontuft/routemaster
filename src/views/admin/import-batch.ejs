@@ -13,5 +13,11 @@
     <p><strong><%= batch.properties_without_city %> of the new properties have no city.</strong> Their streets are saved,
         and the city can be added later.</p>
 <% } %>
-<p><a href="/staff">Staff Dashboard</a> · <a href="/admin/import">Import Another Sheet</a></p>
+<h2>Next Steps</h2>
+<p class="workflow-actions">
+    <a href="/staff/areas">Set Up Area Days</a>
+    <a href="/staff/customers<%= batch.properties_without_city > 0 ? "?needs=city" : "" %>">Review Customers</a>
+    <a href="/staff/rebooking">Rebook Customers</a>
+    <a href="/admin/import">Import Another Sheet</a>
+</p>
 <%- include("../partials/foot") %>

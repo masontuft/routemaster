@@ -1,6 +1,11 @@
 <%- include("../partials/head") %>
 <h1><%= area.name %></h1>
 <%- include("../partials/errors") %>
+<p class="workflow-actions">
+    <a href="/staff/messenger-batches/new?areaId=<%= area.id %>">Stage Messenger Batch</a>
+    <a href="/staff/link-batches/new?areaId=<%= area.id %>">Make Scheduling Links</a>
+    <a href="/staff/rebooking?areaId=<%= area.id %>">Rebook This Area</a>
+</p>
 <h2>Days</h2>
 <% if (days.length === 0) { %>
     <p>No upcoming days. Customers in this area cannot choose a date until you add some.</p>
@@ -9,6 +14,10 @@
         <% days.forEach((item) => { %>
             <li>
                 <%= item.label %>
+                <span class="workflow-actions">
+                    <a href="/staff/day-board?day=<%= item.day %>">Open Day Board for <%= item.day %></a>
+                    <a href="/staff/routes?day=<%= item.day %>">Plan Route for <%= item.day %></a>
+                </span>
                 <form method="post" action="/staff/areas/<%= area.id %>/days/delete">
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <input type="hidden" name="day" value="<%= item.day %>">

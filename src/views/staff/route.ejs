@@ -9,6 +9,9 @@
     <input id="day" name="day" type="date" value="<%= day %>" required>
     <button type="submit">Show Day</button>
 </form>
+<p class="workflow-actions">
+    <a href="/staff/day-board?day=<%= day %>">Book or Review Jobs for <%= day %></a>
+</p>
 <h2>Booked Jobs</h2>
 <% if (leftOff > 0) { %>
     <p role="status"><%= leftOff %> tentative <%= leftOff === 1 ? "job is" : "jobs are" %> not on this route, because booking
