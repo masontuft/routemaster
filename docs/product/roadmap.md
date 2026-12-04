@@ -32,7 +32,7 @@ Routemaster is a partner app to Sprinkler Messenger. Messenger sends the texts, 
 - Season definition setting: a season is a calendar year today. A setting would let a company define it, for example a winter season that spans New Year, so a season's requests and the rebooking list group correctly.
 - Messenger follow-ups, tracked in Messenger's own roadmap: keeping the dispatcher's edited message if the app is killed mid-batch, and trying it on Android. Opt-out and consent stay under Later.
 - Customer review of unusual names. Planned, not a commitment, and it comes after the name rules (a "last, first" order, a business, a rental or a one-word name are flagged for staff at import; a joint name such as "Sam & Ruth Example" is handled automatically). On the customer's link page, a customer would confirm how their name is written or suggest a correction. Confirming goes straight through. A correction waits for staff approval, because a link is a bearer token and anyone it is forwarded to could otherwise rename the customer. It also fixes the greeting in Messenger texts, since `{name}` comes from the customer's name. Needs a column that remembers each customer's review state. Staff review at import stays, because many customers never open their link. Today customers cannot edit their own details and the name is owner-only, so this changes who may do a step and updates the [process doc](../process/customer-lifecycle.md). TODO (Mason): whether a customer can also set a first name for greetings, and how long a suggestion may wait for approval.
-- Spam control on public forms. Planned, not a commitment. See [Spam Control](#spam-control).
+- Additional spam control on public forms. The honeypot is implemented; further layers remain optional. See [Spam Control](#spam-control).
 
 ## Later
 
@@ -81,14 +81,14 @@ A later technician role would let a technician see their own route and mark jobs
 
 ## Spam Control
 
-**Status:** Planned. Future work, and not a commitment. Not currently implemented.
+**Status:** Honeypot implemented following Mason's 2026-12-03 decision in [issue 36](https://github.com/masontuft/routemaster/issues/36).
 
-Spam protection is not being built now. The public forms in scope are reviews, contact, and the generic sign-up (`/schedule`).
+Reviews, contact, and both generic scheduling steps (`/schedule`) include a hidden honeypot. A filled or malformed field returns 403 before form validation or database writes. Empty or omitted fields preserve existing submissions. Company-specific contact and scheduling pages use the same protection.
 
-The planned approach is three layers on those forms:
+The current layers and remaining options are:
 
-- A hidden honeypot field.
+- A hidden honeypot field, implemented without JavaScript or a third-party service. Bots that omit the field can still submit.
 - Per-IP rate limiting. An in-memory limiter already covers login, magic-link redemption, `/schedule`, and contact. It is per instance and resets on restart. Reviews are not rate limited.
-- Cloudflare Turnstile. Mason would create the Turnstile account and keys.
+- Cloudflare Turnstile remains an optional future layer. No provider account, keys or script were added.
 
 Login and magic-link redemption stay on the current limiter. This item does not add them to the three public forms.

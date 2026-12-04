@@ -4,6 +4,7 @@
 <%- include("../partials/errors") %>
 <form method="post" action="<%= locals.base %>/schedule">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include("../partials/honeypot") %>
     <label for="name">Name</label>
     <input id="name" name="name" value="<%= values.name || "" %>" required maxlength="100" autocomplete="name">
     <label for="phone">Phone</label>

@@ -23,9 +23,13 @@ Stored in Postgres: customer names, phones, and addresses; password hashes; sess
 | Request ownership | Every customer query filters by the session's customer id; another customer's request returns 404; tested |
 | Account enumeration | Login uses the same message for unknown email and wrong password; password-reset requests use a generic response for every address. Timing has not been assessed. |
 
+## Spam protection
+
+Reviews, contact and both generic scheduling steps include a hidden `website` field and reject a filled or malformed value with 403 before the submission handler runs. The shared routers also cover company-specific contact and scheduling pages. An empty or missing value is accepted so already-open forms continue working. The field is hidden from assistive technology and keyboard navigation and has autocomplete disabled. This is a basic filter: bots can omit it. Existing CSRF, ownership checks and per-IP limits still apply; no CAPTCHA service is configured ([issue 36](https://github.com/masontuft/routemaster/issues/36)).
+
 ## Open
 
-Dependency audit and secret scanning are not wired ([#26](https://github.com/masontuft/routemaster/issues/26)). An `express-rate-limit` per-IP limiter (in-memory store) covers login, magic-link redemption, the generic `/schedule` posts, and the contact form. It is per instance and resets on restart. Magic links are bearer tokens (ADR 0012). Spam control on reviews, the contact form, and the generic link is planned and not built ([roadmap](../product/roadmap.md#spam-control), [#36](https://github.com/masontuft/routemaster/issues/36)). The Secure cookie behind Render's proxy was not part of the 2026-11-02 deploy report. `src/app.js` sets `trust proxy` to 1. See Findings for the test-database guard.
+Dependency audit and secret scanning are not wired ([#26](https://github.com/masontuft/routemaster/issues/26)). An `express-rate-limit` per-IP limiter (in-memory store) covers login, magic-link redemption, the generic `/schedule` posts, and the contact form. It is per instance and resets on restart. Magic links are bearer tokens (ADR 0012). Reviews have no per-IP limiter, and CAPTCHA remains optional future work ([roadmap](../product/roadmap.md#spam-control)). The Secure cookie behind Render's proxy was not part of the 2026-11-02 deploy report. `src/app.js` sets `trust proxy` to 1. See Findings for the test-database guard.
 
 ## Findings
 
