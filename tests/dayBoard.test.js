@@ -89,6 +89,16 @@ const book = (agent, fields) => {
     return send(agent, BOARD, `${BOARD}/schedule`, fields);
 };
 
+function assertRouteAfterBookedList(html, day) {
+    const bookedList = html.indexOf('aria-label="Booked requests"');
+    const bookedListEnd = html.indexOf("</table>", bookedList);
+    const routeLink = `href="/staff/routes?day=${day}">Plan Route for ${day}</a>`;
+
+    assert.ok(bookedList >= 0, "the booked customer list is shown");
+    assert.ok(bookedListEnd > bookedList, "the booked customer list ends before the next action");
+    assert.ok(html.indexOf(routeLink, bookedListEnd) > bookedListEnd, "a route link for the displayed day follows the booked list");
+}
+
 test("the board lists waiting requests for a day with their area, and not other days", async () => {
     const areaId = await Area.create(pool, 1, "Oakwood");
     await requestFor("Ann Lee", "1 Elm St", inDays(3), areaId);
@@ -115,7 +125,7 @@ test("booking schedules the ticked requests for that day and writes history", as
 
     assert.strictEqual(res.status, 200);
     assert.match(res.text, /Scheduled 2 for/);
-    assert.ok(res.text.includes(`href="/staff/routes?day=${inDays(3)}"`));
+    assertRouteAfterBookedList(res.text, inDays(3));
     assert.deepStrictEqual(await statusOf(first), { status: "Scheduled", day: inDays(3) });
     assert.deepStrictEqual(await statusOf(second), { status: "Scheduled", day: inDays(3) });
     assert.strictEqual((await statusOf(third)).status, "Requested");
@@ -130,6 +140,10 @@ test("one ticked box arrives as a string and still books", async () => {
     await book(dispatcher, { day: inDays(3), requestIds: String(id) });
 
     assert.strictEqual((await statusOf(id)).status, "Scheduled");
+    const page = await dispatcher.get(`${BOARD}?day=${inDays(3)}`);
+    assert.strictEqual(page.status, 200);
+    assert.match(page.text, /No requests are waiting for this day/);
+    assertRouteAfterBookedList(page.text, inDays(3));
 });
 
 test("a request that is not Requested is skipped, not rebooked, and the rest still book", async () => {
