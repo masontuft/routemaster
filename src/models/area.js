@@ -99,13 +99,18 @@ export async function addDays(pool, companyId, id, days) {
 }
 
 export async function removeDay(pool, companyId, id, day) {
-    const result = await pool.query(
-        `DELETE FROM area_days USING subdivisions
-         WHERE area_days.subdivision_id = $1 AND area_days.day = $2::date
-           AND subdivisions.id = area_days.subdivision_id AND subdivisions.company_id = $3`,
-        [id, day, companyId],
-    );
-    return result.rowCount === 1;
+    return withTransaction(pool, async (client) => {
+        const area = await client.query(
+            "SELECT id FROM subdivisions WHERE id = $1 AND company_id = $2 FOR UPDATE", [id, companyId],
+        );
+        if (area.rowCount === 0) {
+            return false;
+        }
+        const result = await client.query(
+            "DELETE FROM area_days WHERE subdivision_id = $1 AND day = $2::date", [id, day],
+        );
+        return result.rowCount === 1;
+    });
 }
 
 // Sets the area's city (blank clears it). Properties in the area that have no city of their own were looked up, or

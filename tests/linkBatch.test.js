@@ -300,3 +300,99 @@ test("all areas records no batch for an area where nobody needs a link, but stil
     assert.strictEqual(await count("link_batches"), 1);
     assert.strictEqual(await count("access_links"), 1);
 });
+
+test("calendar removal waits until a checked rebooking batch commits", { timeout: 15000 }, async () => {
+    await customerIn(oakwood, "Ann Lee", "208-555-0101");
+    const year = new Date().getUTCFullYear() + 1;
+    const day = `${year}-01-01`;
+    await Area.addDays(pool, 1, oakwood, [day]);
+    let unlock;
+    let locked;
+    const gate = new Promise((resolve) => { unlock = resolve; });
+    const reached = new Promise((resolve) => { locked = resolve; });
+    let pid;
+    const controlled = {
+        async connect() {
+            const client = await pool.connect();
+            pid = (await client.query("SELECT pg_backend_pid() AS pid")).rows[0].pid;
+            return {
+                async query(sql, params) {
+                    const result = await client.query(sql, params);
+                    if (sql.includes("FOR UPDATE")) {
+                        locked();
+                        await gate;
+                    }
+                    return result;
+                },
+                release() { client.release(); },
+            };
+        },
+    };
+    const creating = LinkBatch.create(controlled, 1, { areaId: oakwood, days: 30, requiredYear: year });
+    await reached;
+    const removing = Area.removeDay(pool, 1, oakwood, day);
+    try {
+        const deadline = Date.now() + 5000;
+        let waiting = false;
+        while (!waiting && Date.now() < deadline) {
+            const result = await pool.query(
+                "SELECT 1 FROM pg_stat_activity WHERE $1::int = ANY(pg_blocking_pids(pid))", [pid],
+            );
+            waiting = result.rowCount > 0;
+            if (!waiting) { await new Promise((resolve) => { globalThis.setTimeout(resolve, 10); }); }
+        }
+        assert.ok(waiting, "calendar deletion is blocked by the batch's database lock");
+    } finally {
+        unlock();
+    }
+    assert.strictEqual((await creating).rows.length, 1);
+    assert.strictEqual(await removing, true);
+});
+
+test("a committed last-day deletion prevents single-area and all-area rebooking writes", async () => {
+    await customerIn(oakwood, "Ann Lee", "208-555-0101");
+    await customerIn(pine, "Bo Kim", "208-555-0102");
+    const year = new Date().getUTCFullYear() + 1;
+    const day = `${year}-01-01`;
+    await Area.addDays(pool, 1, pine, [day]);
+    assert.deepStrictEqual(await run({ requiredYear: year }), { error: "service_days", year });
+    assert.strictEqual(await count("access_links"), 0);
+    const sections = await LinkBatch.createForAllAreas(pool, 1, { days: 30, requiredYear: year });
+    assert.strictEqual(sections.find((section) => { return section.areaId === oakwood; }).error, "service_days");
+    assert.strictEqual(sections.find((section) => { return section.areaId === pine; }).rows.length, 1);
+    assert.strictEqual(await count("access_links"), 1);
+});
+
+test("a rebooking batch waiting behind last-day removal sees the committed deletion", { timeout: 15000 }, async () => {
+    await customerIn(oakwood, "Ann Lee", "208-555-0101");
+    const year = new Date().getUTCFullYear() + 1;
+    const day = `${year}-01-01`;
+    await Area.addDays(pool, 1, oakwood, [day]);
+    const deleting = await pool.connect();
+    let creating;
+    try {
+        await deleting.query("BEGIN");
+        await deleting.query("SELECT id FROM subdivisions WHERE id = $1 AND company_id = 1 FOR UPDATE", [oakwood]);
+        await deleting.query("DELETE FROM area_days WHERE subdivision_id = $1 AND day = $2::date", [oakwood, day]);
+        const pid = (await deleting.query("SELECT pg_backend_pid() AS pid")).rows[0].pid;
+        creating = run({ requiredYear: year });
+        let waiting = false;
+        const deadline = Date.now() + 5000;
+        while (!waiting && Date.now() < deadline) {
+            const result = await pool.query(
+                "SELECT 1 FROM pg_stat_activity WHERE $1::int = ANY(pg_blocking_pids(pid))", [pid],
+            );
+            waiting = result.rowCount > 0;
+            if (!waiting) { await new Promise((resolve) => { globalThis.setTimeout(resolve, 10); }); }
+        }
+        assert.ok(waiting, "creation waits for the calendar transaction");
+        await deleting.query("COMMIT");
+        assert.deepStrictEqual(await creating, { error: "service_days", year });
+        assert.strictEqual(await count("access_links"), 0);
+        assert.strictEqual(await count("link_batches"), 0);
+    } finally {
+        await deleting.query("ROLLBACK");
+        deleting.release();
+        await creating;
+    }
+});

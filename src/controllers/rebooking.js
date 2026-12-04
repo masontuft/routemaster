@@ -137,7 +137,7 @@ export async function makeLinks(req, res) {
     if (values.allAreas) {
         const sections = await LinkBatch.createForAllAreas(req.app.locals.db, companyOf(req), {
             createdBy: req.session.user.id, days: values.days, includeActive: values.includeActive,
-            customerIds: values.customerIds,
+            customerIds: values.customerIds, requiredYear: values.year,
         });
         const created = sections.filter((section) => {
             return section.batchId;
@@ -159,11 +159,19 @@ export async function makeLinks(req, res) {
 
     const result = await LinkBatch.create(req.app.locals.db, companyOf(req), {
         areaId: values.areaId, createdBy: req.session.user.id, days: values.days,
-        includeActive: values.includeActive, customerIds: values.customerIds,
+        includeActive: values.includeActive, customerIds: values.customerIds, requiredYear: values.year,
     });
 
     if (result.error === "not_found") {
         throw notFound();
+    }
+
+    if (result.error === "service_days") {
+        return page(req, res, {
+            choice, year: values.year, days: values.days, template: values.template, status: 400,
+            selectedCustomerIds: values.customerIds, includeActive: values.includeActive,
+            errors: [`Service days changed. Set up upcoming service days in ${values.year} before making links.`],
+        });
     }
 
     if (result.error === "too_many") {

@@ -86,6 +86,7 @@ export async function renderResults(req, res, { template, days, sections, rebook
         const reasons = {
             too_many: `${section.count} customers is more than the ${LinkBatch.MAX_BATCH} a batch holds, so tick fewer of them and try again`,
             not_found: "the area no longer exists",
+            service_days: `service days changed; set up upcoming days in ${section.year} and try again`,
         };
         return { areaName: section.areaName, reason: reasons[section.error] ?? "something went wrong, so nothing was made; try again, and customers who already have a working link are skipped" };
     });
