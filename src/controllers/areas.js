@@ -7,7 +7,7 @@ import {
 } from "../utils/validation.js";
 import { companyOf } from "../utils/company.js";
 import { rebookingContext } from "../utils/rebookingContext.js";
-import { areaCalendar, calendarMonth } from "../utils/areaCalendar.js";
+import { areaCalendar, calendarMonth, calendarBounds } from "../utils/areaCalendar.js";
 
 const NAME_TAKEN = "An area with that name already exists.";
 
@@ -34,9 +34,9 @@ async function listPage(req, res, { errors = [], values = {}, status = 200 } = {
     const defaultMonth = context && context.year !== Number(today.slice(0, 4))
         ? `${context.year}-01` : today.slice(0, 7);
     const month = calendarMonth(source.month, defaultMonth);
-    const calendar = areaCalendar(month, [], today);
+    const { start, end } = calendarBounds(month);
     const areas = await Area.list(req.app.locals.db, companyOf(req), today, context?.year ?? null);
-    const assignments = await Area.daysInMonth(req.app.locals.db, companyOf(req), calendar.start, calendar.end);
+    const assignments = await Area.daysInMonth(req.app.locals.db, companyOf(req), start, end);
     const horizon = new Date(Date.parse(`${today}T00:00:00Z`) + 366 * 86400000).toISOString().slice(0, 10);
     const minDay = context ? [today, `${context.year}-01-01`].sort().at(-1) : today;
     const maxDay = context ? [horizon, `${context.year}-12-31`].sort()[0] : horizon;

@@ -62,7 +62,9 @@ test("month shows all areas stacked on the same day, escaped names and contextua
     assert.match(cell, /North &lt;Bench&gt;/);
     assert.match(cell, /South/);
     assert.doesNotMatch(cell, /North <Bench>/);
-    assert.equal((page.text.match(/class="calendar-day[ "]/g) ?? []).length > 27, true);
+    const [year, monthNumber] = month.split("-").map(Number);
+    const expectedDays = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+    assert.equal((page.text.match(/class="calendar-day[ "]/g) ?? []).length, expectedDays);
 });
 
 test("calendar adds once and removes only the selected assignment, retaining month and rebooking context", async () => {

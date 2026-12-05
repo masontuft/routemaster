@@ -461,6 +461,10 @@ article p:last-child {
     min-inline-size: 0;
 }
 
+.calendar-date {
+    position: relative;
+}
+
 .calendar-date,
 .calendar-assignments a {
     display: flex;
@@ -522,11 +526,25 @@ article p:last-child {
         white-space: nowrap;
     }
 
-    .calendar-offset-0 > :first-child { grid-column-start: 1; }
-    .calendar-offset-1 > :first-child { grid-column-start: 2; }
-    .calendar-offset-2 > :first-child { grid-column-start: 3; }
-    .calendar-offset-3 > :first-child { grid-column-start: 4; }
-    .calendar-offset-4 > :first-child { grid-column-start: 5; }
-    .calendar-offset-5 > :first-child { grid-column-start: 6; }
-    .calendar-offset-6 > :first-child { grid-column-start: 7; }
+    .calendar-offset-0 > :first-child {
+        grid-column-start: 1;
+    }
+    .calendar-offset-1 > :first-child {
+        grid-column-start: 2;
+    }
+    .calendar-offset-2 > :first-child {
+        grid-column-start: 3;
+    }
+    .calendar-offset-3 > :first-child {
+        grid-column-start: 4;
+    }
+    .calendar-offset-4 > :first-child {
+        grid-column-start: 5;
+    }
+    .calendar-offset-5 > :first-child {
+        grid-column-start: 6;
+    }
+    .calendar-offset-6 > :first-child {
+        grid-column-start: 7;
+    }
 }
