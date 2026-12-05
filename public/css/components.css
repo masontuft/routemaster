@@ -430,6 +430,13 @@ article p:last-child {
     }
 }
 
+/* Mason requested a bubblier calendar: local shape tokens override the conservative radii here only. */
+.area-calendar {
+    --calendar-radius: 1rem;
+    --calendar-radius-small: 0.75rem;
+    --calendar-radius-pill: 99rem;
+}
+
 /* One chronological list becomes a month grid when there is room for seven columns. */
 .areas-section {
     margin-block-end: var(--space-6);
@@ -465,15 +472,35 @@ article p:last-child {
     padding: 0;
 }
 
+.calendar-days {
+    display: grid;
+    gap: var(--space-2);
+}
+
 .calendar-day {
     margin: 0;
-    padding: var(--space-3);
-    border-block-end: var(--border-width) solid var(--color-border);
+    padding: var(--space-2);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--calendar-radius);
+    background: var(--color-surface);
     min-inline-size: 0;
 }
 
 .calendar-date {
     position: relative;
+    inline-size: fit-content;
+    min-inline-size: var(--target-min);
+    max-inline-size: 100%;
+    justify-content: center;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--calendar-radius-pill);
+    background: var(--color-bg);
+    font-weight: var(--weight-strong);
+}
+
+.area-calendar .workflow-actions a,
+.calendar-assignments button {
+    border-radius: var(--calendar-radius-pill);
 }
 
 .calendar-date,
@@ -497,8 +524,10 @@ article p:last-child {
 }
 
 .calendar-assignments > li {
-    border-inline-start: var(--border-width) solid var(--color-border);
-    padding-inline-start: var(--space-2);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--calendar-radius-small);
+    background: var(--color-bg);
+    padding: var(--space-2);
     margin-block-start: var(--space-2);
 }
 
@@ -506,11 +535,17 @@ article p:last-child {
     display: block;
 }
 
+.calendar-assignments button {
+    max-inline-size: 100%;
+    padding-inline: var(--space-2);
+}
+
 @media (min-width: 60rem) {
     .calendar-weekdays,
     .calendar-days {
         display: grid;
         grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: var(--space-2);
     }
 
     .calendar-weekdays span {
@@ -520,7 +555,6 @@ article p:last-child {
 
     .calendar-day {
         min-block-size: 8rem;
-        border: var(--border-width) solid var(--color-border);
     }
 
     .calendar-day-empty,
