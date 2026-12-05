@@ -23,6 +23,19 @@ export async function list(pool, companyId, today, year = null) {
     return rows;
 }
 
+// One company-scoped, bounded query for the whole displayed month, including past assignments.
+export async function daysInMonth(pool, companyId, start, end) {
+    const { rows } = await pool.query(
+        `SELECT subdivisions.id, subdivisions.name, to_char(area_days.day, 'YYYY-MM-DD') AS day
+         FROM subdivisions
+         JOIN area_days ON area_days.subdivision_id = subdivisions.id
+         WHERE subdivisions.company_id = $1 AND area_days.day >= $2::date AND area_days.day < $3::date
+         ORDER BY area_days.day, subdivisions.name, subdivisions.id`,
+        [companyId, start, end],
+    );
+    return rows;
+}
+
 // The upcoming days of the area a property is in. A property with no area, or an area with no upcoming
 // days, gets an empty list.
 export async function daysForProperty(pool, companyId, propertyId, today) {

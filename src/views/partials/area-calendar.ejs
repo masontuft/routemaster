@@ -1,0 +1,68 @@
+<details class="area-calendar areas-section">
+    <summary><h2 id="calendar-heading">Area Calendar</h2></summary>
+    <nav class="workflow-actions" aria-label="Calendar Month">
+        <% if (calendar.previous) { %><a href="<%= calendarUrl(calendar.previous) %>">Previous Month</a><% } %>
+        <a href="<%= calendarUrl(calendar.today.slice(0, 7)) %>">Today</a>
+        <% if (calendar.next) { %><a href="<%= calendarUrl(calendar.next) %>">Next Month</a><% } %>
+    </nav>
+    <h3><%= calendar.label %></h3>
+    <p>Open a date's Day Board or choose an area to manage its days. Multiple areas may share a date.</p>
+    <% if (areas.length > 0 && minDay <= maxDay) { %>
+        <details class="calendar-editor"<%= errors.length > 0 && values.operation === "add" ? " open" : "" %>>
+            <summary>Add an Assignment</summary>
+            <form method="post" action="/staff/areas/calendar/days">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <%- include("rebooking-context") %>
+                <input type="hidden" name="month" value="<%= calendar.month %>">
+                <input type="hidden" name="operation" value="add">
+                <label for="calendar-area">Area</label>
+                <select id="calendar-area" name="areaId" required>
+                    <option value="">Choose an area</option>
+                    <% areas.forEach((area) => { %>
+                        <option value="<%= area.id %>"<%= String(values.areaId) === String(area.id) ? " selected" : "" %>><%= area.name %></option>
+                    <% }); %>
+                </select>
+                <label for="calendar-day">Date</label>
+                <input id="calendar-day" name="day" type="date" min="<%= minDay %>" max="<%= maxDay %>" value="<%= values.operation === 'add' ? values.day : '' %>" required>
+                <button type="submit" class="secondary">Add Assignment</button>
+            </form>
+        </details>
+    <% } else if (areas.length > 0) { %>
+        <p>No dates in <%= rebookingContext.year %> are within the next 366 days. Choose a closer year in Rebooking to set up service days.</p>
+    <% } %>
+    <p>Adding a day makes it available for customer scheduling. Removing an assignment does not cancel existing requests or routes.</p>
+    <% if (!calendar.hasAssignments) { %><p>No areas assigned this month.</p><% } %>
+    <div class="calendar-weekdays" aria-hidden="true">
+        <% ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach((weekday) => { %><span><%= weekday %></span><% }); %>
+    </div>
+    <ol class="calendar-days calendar-offset-<%= calendar.offset %>" aria-label="<%= calendar.label %> Area Assignments">
+        <% calendar.days.forEach((date) => { %>
+            <li class="calendar-day<%= date.areas.length === 0 ? ' calendar-day-empty' : '' %>">
+                <a class="calendar-date" href="/staff/day-board?day=<%= date.day %>"<%- date.day === calendar.today ? ' aria-current="date"' : '' %>>
+                    <time datetime="<%= date.day %>"><span class="calendar-date-number" aria-hidden="true"><%= date.number %></span><span class="calendar-date-label"><%= date.label %></span></time>
+                    <% if (date.day === calendar.today) { %><span>Today</span><% } %>
+                </a>
+                <% if (date.areas.length > 0) { %>
+                    <ul class="calendar-assignments">
+                        <% date.areas.forEach((area) => { %>
+                            <li>
+                                <a href="/staff/areas/<%= area.id %><%= rebookingContext?.query ?? '' %>"><%= area.name %></a>
+                                <% if (date.day >= minDay && date.day <= maxDay) { %>
+                                    <form method="post" action="/staff/areas/calendar/days">
+                                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                        <%- include("rebooking-context") %>
+                                        <input type="hidden" name="month" value="<%= calendar.month %>">
+                                        <input type="hidden" name="areaId" value="<%= area.id %>">
+                                        <input type="hidden" name="day" value="<%= date.day %>">
+                                        <input type="hidden" name="operation" value="remove">
+                                        <button type="submit" class="secondary" aria-label="Remove <%= area.name %> from <%= date.label %>">Remove</button>
+                                    </form>
+                                <% } %>
+                            </li>
+                        <% }); %>
+                    </ul>
+                <% } %>
+            </li>
+        <% }); %>
+    </ol>
+</details>
