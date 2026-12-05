@@ -2,6 +2,7 @@ import { test, before, beforeEach, after } from "node:test";
 import assert from "node:assert";
 import request from "supertest";
 import { testDb } from "./helpers/db.js";
+import { listen } from "./helpers/listen.js";
 import createApp from "../src/app.js";
 import * as User from "../src/models/user.js";
 import { hashPassword, verifyPassword } from "../src/utils/password.js";
@@ -12,12 +13,6 @@ const sentEmails = [];
 let app;
 let server;
 let failSend = false;
-
-function listen(application) {
-    return new Promise((resolve) => {
-        const started = application.listen(0, () => {return resolve(started);});
-    });
-}
 
 async function tokenFrom(agent, pagePath) {
     const response = await agent.get(pagePath);

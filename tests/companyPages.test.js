@@ -2,6 +2,7 @@ import { test, before, beforeEach, after } from "node:test";
 import assert from "node:assert";
 import request from "supertest";
 import { testDb } from "./helpers/db.js";
+import { listen } from "./helpers/listen.js";
 import createApp from "../src/app.js";
 import * as Company from "../src/models/company.js";
 import * as User from "../src/models/user.js";
@@ -32,11 +33,7 @@ beforeEach(async () => {
     server?.close();
     app?.locals.sessionStore.close();
     app = createApp({ pool, sessionSecret: "test-secret" });
-    server = await new Promise((resolve) => {
-        const started = app.listen(0, () => {
-            resolve(started);
-        });
-    });
+    server = await listen(app);
 
     const made = await Company.createWithOwner(pool, {
         name: "Acme Lawn", slug: "acme-lawn", ownerEmail: "owner@acme.example",

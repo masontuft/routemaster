@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import request from "supertest";
 import ExcelJS from "exceljs";
 import { testDb } from "./helpers/db.js";
+import { listen } from "./helpers/listen.js";
 import createApp from "../src/app.js";
 import * as User from "../src/models/user.js";
 import * as Customer from "../src/models/customer.js";
@@ -22,14 +23,6 @@ let app;
 let server;
 let fetchSheet;
 let fetchCalls;
-
-function listen(application) {
-    return new Promise((resolve) => {
-        const started = application.listen(0, () => {
-            resolve(started);
-        });
-    });
-}
 
 async function start(options = {}) {
     server?.close();
