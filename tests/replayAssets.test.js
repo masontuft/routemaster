@@ -24,6 +24,16 @@ test("the browser SDK is served from this server as one module with no imports",
     assert.doesNotMatch(response.text, /(^|[;}])import[\s{*][^;]{0,200}?from\s*["']/);
 });
 
+test("a browser that already has the SDK is told so, without the body again", async () => {
+    const app = appWith();
+    const first = await request(app).get("/vendor/posthog.js");
+    const again = await request(app).get("/vendor/posthog.js").set("If-None-Match", first.headers.etag);
+
+    assert.ok(first.headers.etag, "expected an ETag");
+    assert.equal(again.status, 304);
+    assert.ok(!again.text, "expected no body");
+});
+
 test("with replay off the policy allows no other origin and no worker", async () => {
     const policy = directives(await request(appWith({ replay: null })).get("/vendor/posthog.js"));
 
