@@ -1,8 +1,11 @@
 // Runs on every PostHog event just before it is sent (the `beforeSend` hook). The request-context helper stamps the
 // full URL, query string and client IP on every event and exception, so this is where secrets and personal data
 // come out.
+//
+// It lives under public/ so the browser and the server run the same rules. It must stay free of imports and of Node
+// or DOM APIs.
 
-// Routes whose path carries a secret. Keep this list in step with the `:token` routes: tests/utils/posthogScrub.test.js
+// Routes whose path carries a secret. Keep this list in step with the `:token` routes: tests/posthogScrubScript.test.js
 // reads src/routes and fails when a `:token` route is missing here. Each pattern also matches the route under a
 // company's /w/<slug> mount (ADR 0018), so a token route added there is masked too.
 const TOKEN_ROUTES = [

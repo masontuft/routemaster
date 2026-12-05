@@ -1,8 +1,8 @@
-# ADR 0019: Product Analytics and Error Tracking with PostHog
+# ADR 0019: Product Analytics, Error Tracking and Session Replay with PostHog
 
 ## Status
 
-Proposed. Mason set up PostHog on 2026-12-01 and chose, in review, what is left out of what it receives (below). It stays Proposed until the first production events have been looked at in PostHog and Mason has confirmed what he sees matches this ADR.
+Proposed. Mason set up PostHog on 2026-12-01 and chose, in review, what is left out of what it receives (below). Amended 2026-12-04 to add session replay, which reverses the earlier rejection of a browser SDK. It stays Proposed until the first production events and recordings have been looked at in PostHog and Mason has confirmed what he sees matches this ADR.
 
 ## Date
 
@@ -10,7 +10,7 @@ Proposed. Mason set up PostHog on 2026-12-01 and chose, in review, what is left 
 
 ## Context
 
-Routemaster had no way to see which parts of the process are used, or to hear about an unhandled server error other than from a user. Mason added the server-side PostHog SDK (`posthog-node`) to capture a small set of product events and unhandled exceptions. The app is server-rendered ([ADR 0002](0002-language-runtime-and-view-engine.md)), so the SDK runs in the Express process; no PostHog script is added to any page.
+Routemaster had no way to see which parts of the process are used, or to hear about an unhandled server error other than from a user. Mason added the server-side PostHog SDK (`posthog-node`) to capture a small set of product events and unhandled exceptions. The app is server-rendered ([ADR 0002](0002-language-runtime-and-view-engine.md)), so that SDK runs in the Express process and at first no PostHog script was added to any page. Session replay needs a script in the page, so on 2026-12-04 Mason approved adding the browser SDK (`posthog-js`) for replay only, on public, signed-in customer and staff pages, with the risky pages left out.
 
 Sending anything to a third party widens the trust boundary in [ADR 0010](0010-deployment-and-trust-boundary.md). The app handles customer names, phones and addresses, and puts secrets in URL paths (password reset, staff invitation, customer links, the Messenger batch API). The SDK's request-context helper attaches the full URL, query string, client IP and user agent to every event and exception, so left alone it would send those secrets to PostHog.
 
@@ -23,17 +23,29 @@ Sending anything to a third party widens the trust boundary in [ADR 0010](0010-d
 
 ## Decision
 
-- **Server-side only.** `src/posthog.js` builds one client from `POSTHOG_PROJECT_TOKEN` and `POSTHOG_HOST`. With either missing the client is `null` and every call site uses `posthog?.`, so nothing is sent and nothing fails.
+- **Events and errors come from the server.** `src/posthog.js` builds one client from `POSTHOG_PROJECT_TOKEN` and `POSTHOG_HOST`. With either missing the client is `null` and every call site uses `posthog?.`, so nothing is sent and nothing fails.
 - **Identity is the numeric user id.** `distinctId` is `String(user.id)`, set from the session on every request after the session middleware, and by the login and registration handlers. A customer who reaches the app only through a link has no user id and is not identified.
 - **Person properties are an allowlist** (`src/utils/posthogIdentity.js`): `role` and `company_id`. The email, name, phone and address are never sent.
 - **Events are named for what happened, with counts and ids only:** `account_registered`, `user_logged_in`, `service_request_created` / `_updated` / `_cancelled` / `_confirmed`, `review_saved` / `_removed`, `spreadsheet_import_completed`, `scheduling_link_batch_created`, `messenger_batch_staged` / `_restaged`, `rebooking_links_created`, `route_plan_built`. Events that depend on a database change fire only when the model reports the change happened. No event carries a name, phone, address, note or review text.
-- **Everything is scrubbed before it is sent** (`beforeSend` in `src/utils/posthogScrub.js`): the query string and fragment are removed from `$current_url`, `$request_path` and `$pathname`; the token segment of `/reset-password/:token`, `/staff-invite/:token`, `/l/:token` and `/api/messenger/batches/:token` is replaced with `:token`; and `$ip` is deleted. A test reads `src/routes` and fails when a `:token` route is not covered.
+- **Everything is scrubbed before it is sent** (`beforeSend` in `public/js/posthogScrub.js`): the query string and fragment are removed from `$current_url`, `$request_path` and `$pathname`; the token segment of `/reset-password/:token`, `/staff-invite/:token`, `/l/:token` and `/api/messenger/batches/:token` is replaced with `:token`; and `$ip` is deleted. The browser uses the same file. A test reads `src/routes` and fails when a `:token` route is not covered.
 - **Unhandled exceptions** are captured with `setupExpressErrorHandler`, placed before the app's own error handler, and `enableExceptionAutocapture`.
 - **Shutdown flushes the queue.** On SIGINT or SIGTERM the server stops accepting connections, waits up to three seconds for PostHog to send what is queued, then exits 0. A shutdown that does not finish in three seconds exits 1.
 
+## Session replay
+
+- **On with analytics.** The same two variables turn it on, with no separate switch (Mason, 2026-12-04). Setting them in production records production, and `pnpm dev` and `pnpm dev:test` record local use into the same project.
+- **Served from this server.** `/vendor/posthog.js` is the SDK's single self-contained build, with `disable_external_dependency_loading`, so `script-src` is unchanged. The Content-Security-Policy gains `connect-src` for the ingestion and assets hosts and `worker-src 'self' blob:`, only when configured.
+- **A page is private until listed.** `src/middleware/replayPages.js` lists the views that load the SDK: public pages, public reviews, signed-in customer pages, account pages and staff pages. Never listed: password reset, staff invitation and customer link pages (secret in the URL), the link batch result (live links and a CSV inside a `data:` URL), the staged Messenger batch (the token as a link and a QR code), and the customer page while it shows a new link. Forgot password and error pages are not listed either.
+- **Masked in the browser** (`public/js/replay.js`): all text, all typed input, and every attribute except those that shape the layout. A recording shows the layout, clicks, scrolling and which page, not what the page said.
+- **Replay only.** Autocapture, pageviews, heatmaps, dead clicks, console and network capture, exception capture, surveys and feature flags are off in code, whatever the project settings say.
+- **Identity.** A signed-in visit is identified by the numeric user id with no properties, and forgotten after sign-out. Recording starts only once the identity is set, and every change of identity begins a new session, so each recording has one owner. The browser keeps its state in `sessionStorage`, not a cookie. Anonymous ids are not merged into the person.
+- **Client IP.** Browsers send to PostHog directly, so the server's removal of `$ip` does not cover them. The project setting **Discard client IP data** must be on before this is used in production.
+
 ## Alternatives considered
 
-- **The browser snippet (`posthog-js`).** Rejected: it would see page content and form fields on pages full of customer data, and adds a script to the Content-Security-Policy.
+- **PostHog's pasted snippet** (on 2026-12-01 any browser SDK was rejected). Still rejected: it loads code from PostHog's hosts, so `script-src` would have to allow them.
+- **Record every page and rely on masking.** Rejected: a link, a CSV or a QR code can carry a secret in a form masking was not built for.
+- **A separate replay switch, off by default.** Mason chose not to have one.
 - **Logs through OpenTelemetry.** Built in the first setup and removed: it added three dependencies to send two start and stop messages.
 - **Sending the email as a person property** to find a user in PostHog. Rejected: it is personal data and the numeric id already identifies the person to the people who can look it up in the database.
 - **Dropping the request-context helper.** Rejected: the error handler builds the same URL from the request, so exceptions would leak anyway, and error tracking is the point.
@@ -44,13 +56,17 @@ Sending anything to a third party widens the trust boundary in [ADR 0010](0010-d
 - PostHog (a third party) receives events with the user id, role and company id, request methods and masked paths, user agents and exception traces. The host (`us.i.posthog.com` or the EU one) decides where it is stored.
 - An exception message or stack that itself contains a secret or personal value is not scrubbed. No such message is known; new errors that interpolate user input should be reviewed.
 - Only the first request of a visitor with no session has no user id; an exception then is personless.
-- `posthog-node` joins the production dependencies ([dependency management](../security/dependency-management.md)).
+- PostHog also receives recordings of listed pages: layout, pointer movement, clicks, scrolling, page paths (which contain record ids), browser and screen details, and the numeric user id. The value of a ticked checkbox or radio button is not masked; today these are record ids and fixed words, and a test keeps it so.
+- The browser SDK is about 860 KB before compression, loaded on listed pages.
+- The attribute and masking behaviour belongs to the pinned `posthog-js` version, so raising it means re-running the replay check.
+- `posthog-node` and `posthog-js` join the production dependencies ([dependency management](../security/dependency-management.md)).
 - Production needs `POSTHOG_PROJECT_TOKEN` and `POSTHOG_HOST` set on Render. The token is a public project key, not a secret, but is kept in the environment like the rest.
 - `pnpm test` blanks both variables so the test suite never sends events, even when `.env` holds real values; `tests/posthog.test.js` fails if the client exists during a test run. `pnpm dev` and `pnpm dev:test` still send events to the same project, so local use shows up there.
-- Open: whether a customer who signed in by link should get an identity, and a retention period for events in PostHog. Both are `TODO (Mason)`.
+- Open: whether a customer who signed in by link should get an identity, a retention period for events and recordings in PostHog, and whether customers and visitors must be told they are recorded. All are `TODO (Mason)`.
 
 ## References
 
 - `node_modules/posthog-node/dist/extensions/express.mjs` was read: it shows the request-context helper sets `$current_url`, `$request_method`, `$request_path`, `$user_agent` and `$ip`, and that the error handler builds the same data.
 - PostHog's own documentation pages were not opened when this ADR was written; the SDK's type definitions in `node_modules/posthog-node/dist/types.d.ts` were the source for `beforeSend`.
+- Session replay was checked on 2026-12-04 by running the app on test data against a stand-in for PostHog on the same machine and searching everything the browser sent. One run on fictional data against PostHog itself showed the SDK loading under the policy, a recording being stored and no IP address on events; the recording's contents were not inspected there, and that run came before recording was moved to start after the identity is set.
 - [ADR 0010](0010-deployment-and-trust-boundary.md), [environment variables](../setup/environment-variables.md).

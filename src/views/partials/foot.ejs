@@ -1,6 +1,9 @@
     </main>
     <footer><small>Routemaster</small></footer>
     <script type="module" src="/js/nav.js"></script>
+    <% if (locals.replayPage && locals.replay) { %>
+    <script type="module" id="replay" src="/js/replay.js" data-token="<%= locals.replay.token %>" data-host="<%= locals.replay.host %>" data-user="<%= locals.user?.id ?? "" %>"></script>
+    <% } %>
     <% if (locals.devReload) { %>
     <script id="dev-reload" nonce="<%= locals.cspNonce %>">
         (() => {

@@ -4,12 +4,12 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PostHog } from "posthog-node";
-import { scrubUrl, scrubPostHogEvent } from "../../src/utils/posthogScrub.js";
+import { scrubUrl, scrubPostHogEvent } from "../public/js/posthogScrub.js";
 
 // A router call whose first argument is a string literal (any quote style) containing `:token`.
 const ROUTE_WITH_TOKEN = /\.(?:get|post|put|patch|delete|all|use)\(\s*(["'`])([^"'`]*:token[^"'`]*)\1/g;
 
-const routesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "src", "routes");
+const routesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "routes");
 
 test("scrubUrl masks the token in each secret route", () => {
     assert.equal(scrubUrl("/reset-password/abc123"), "/reset-password/:token");
