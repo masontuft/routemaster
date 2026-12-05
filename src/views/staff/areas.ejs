@@ -10,40 +10,44 @@
     then give the area the days you will be there. The city is used to find a property's address on a map when the property
     has no city of its own.</p>
 <%- include("../partials/area-calendar") %>
-<h2>Area Details</h2>
-<% if (areas.length === 0) { %>
-    <p>No areas yet.</p>
-<% } else { %>
-    <form method="post" action="/staff/areas/cities">
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <%- include("../partials/rebooking-context") %>
-    <input type="hidden" name="month" value="<%= calendar.month %>">
-    <div class="table-scroll" role="region" aria-label="Areas" tabindex="0">
-    <table>
-        <thead><tr><th>Area</th><th>City</th><th>Properties</th><th><%= rebookingContext ? `${rebookingContext.year} Service Days` : "Upcoming Days" %></th><th></th></tr></thead>
-        <tbody>
-            <% areas.forEach((area) => { %>
-                <tr>
-                    <td><%= area.name %></td>
-                    <td><input name="city_<%= area.id %>" value="<%= area.city ?? "" %>" maxlength="100" aria-label="City for <%= area.name %>"></td>
-                    <td><%= area.properties %></td>
-                    <td><%= area.upcoming_days %></td>
-                    <td><a href="/staff/areas/<%= area.id %><%= rebookingContext?.query ?? "" %>">Manage Days</a></td>
-                </tr>
-            <% }); %>
-        </tbody>
-    </table>
-    </div>
-    <button type="submit">Save Cities</button>
+<details class="areas-section" open>
+    <summary><h2>Area Details</h2></summary>
+    <% if (areas.length === 0) { %>
+        <p>No areas yet.</p>
+    <% } else { %>
+        <form method="post" action="/staff/areas/cities">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <%- include("../partials/rebooking-context") %>
+        <input type="hidden" name="month" value="<%= calendar.month %>">
+        <div class="table-scroll" role="region" aria-label="Areas" tabindex="0">
+        <table>
+            <thead><tr><th>Area</th><th>City</th><th>Properties</th><th><%= rebookingContext ? `${rebookingContext.year} Service Days` : "Upcoming Days" %></th><th></th></tr></thead>
+            <tbody>
+                <% areas.forEach((area) => { %>
+                    <tr>
+                        <td><%= area.name %></td>
+                        <td><input name="city_<%= area.id %>" value="<%= area.city ?? "" %>" maxlength="100" aria-label="City for <%= area.name %>"></td>
+                        <td><%= area.properties %></td>
+                        <td><%= area.upcoming_days %></td>
+                        <td><a href="/staff/areas/<%= area.id %><%= rebookingContext?.query ?? "" %>">Manage Days</a></td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+        </div>
+        <button type="submit">Save Cities</button>
+        </form>
+    <% } %>
+</details>
+<details class="areas-section" open>
+    <summary><h2>Add an Area</h2></summary>
+    <form method="post" action="/staff/areas">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <%- include("../partials/rebooking-context") %>
+        <input type="hidden" name="month" value="<%= calendar.month %>">
+        <label for="name">Area Name</label>
+        <input id="name" name="name" value="<%= values.name || "" %>" required maxlength="80">
+        <button type="submit">Add Area</button>
     </form>
-<% } %>
-<h2>Add an Area</h2>
-<form method="post" action="/staff/areas">
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <%- include("../partials/rebooking-context") %>
-    <input type="hidden" name="month" value="<%= calendar.month %>">
-    <label for="name">Area Name</label>
-    <input id="name" name="name" value="<%= values.name || "" %>" required maxlength="80">
-    <button type="submit">Add Area</button>
-</form>
+</details>
 <%- include("../partials/foot") %>

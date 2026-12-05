@@ -431,17 +431,17 @@ article p:last-child {
 }
 
 /* One chronological list becomes a month grid when there is room for seven columns. */
-.area-calendar {
+.areas-section {
     margin-block-end: var(--space-6);
 }
 
-.area-calendar > summary {
+.areas-section > summary {
     cursor: pointer;
     min-block-size: var(--target-min);
     padding-block: var(--space-2);
 }
 
-.area-calendar > summary h2 {
+.areas-section > summary h2 {
     display: inline;
     margin: 0;
 }
