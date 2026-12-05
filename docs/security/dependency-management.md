@@ -2,9 +2,11 @@
 
 Mason approves each new dependency first. Install with pnpm and commit the lockfile; CI uses a frozen install.
 
-Installed dependencies: `express`, `ejs`, `pg`, `express-session`, `connect-pg-simple`, `bcrypt`, `csrf-sync`, `express-rate-limit`, `resend`, `posthog-node` ([ADR 0019](../adr/0019-product-analytics-and-error-tracking-posthog.md); added by PostHog's setup command, then approved in review), and `exceljs` 4.4.0 ([ADR 0009](../adr/0009-spreadsheet-import-and-sync.md)).
+Installed dependencies: `express`, `ejs`, `pg`, `express-session`, `connect-pg-simple`, `bcrypt`, `csrf-sync`, `express-rate-limit`, `resend`, `posthog-node` ([ADR 0019](../adr/0019-product-analytics-and-error-tracking-posthog.md); added by PostHog's setup command, then approved in review), `posthog-js` (session replay in the browser, approved 2026-12-04), and `exceljs` 4.4.0 ([ADR 0009](../adr/0009-spreadsheet-import-and-sync.md)).
 
 `posthog-node` is pinned with `~` (patch updates only) while the others use `^`. The scrubber depends on which fields the SDK stamps on each event, so a minor release could add one it does not know about; raising the range is a deliberate step that includes re-reading `node_modules/posthog-node/dist/extensions/express.mjs`.
+
+`posthog-js` is pinned with `~` for the same reason: it decides what leaves the browser. Raising it means re-running the replay checks. It releases several times a day, so pick a release older than pnpm's minimum release age and do not add it to `minimumReleaseAgeExclude`. Its `core-js` dependency has an install script that only prints a notice, so `pnpm-workspace.yaml` does not let it run.
 
 Installed devDependencies: `eslint`, `@eslint/js`, `@stylistic/eslint-plugin`, and `supertest`.
 

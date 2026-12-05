@@ -1,5 +1,5 @@
 import { PostHog } from "posthog-node";
-import { scrubPostHogEvent } from "./utils/posthogScrub.js";
+import { scrubPostHogEvent } from "../public/js/posthogScrub.js";
 
 const projectToken = process.env.POSTHOG_PROJECT_TOKEN;
 const host = process.env.POSTHOG_HOST;

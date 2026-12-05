@@ -23,6 +23,7 @@ import sessionMiddleware, { createSessionStore } from "./middleware/session.js";
 import { formatCents } from "./utils/money.js";
 import { formatAddress } from "./utils/address.js";
 import securityHeaders from "./middleware/securityHeaders.js";
+import replayPages from "./middleware/replayPages.js";
 import csrf from "./middleware/csrf.js";
 import ensureCompany from "./middleware/ensureCompany.js";
 import publicContext from "./middleware/publicContext.js";
@@ -37,8 +38,13 @@ import { createPasswordResetController } from "./controllers/passwordReset.js";
 import { createStaffInvitationController } from "./controllers/staffInvitation.js";
 import { createEmailSender } from "./email/resend.js";
 import { posthog } from "./posthog.js";
+import { replayConfig } from "./config/replay.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+
+// The browser SDK is served from this server so no PostHog code is loaded from elsewhere. This build is one
+// self-contained module that already includes the session recorder.
+const browserSdk = fileURLToPath(import.meta.resolve("posthog-js/dist/module.full.no-external.js"));
 
 // pool: pg Pool for models and the session store. store: override the session store (tests only).
 export default function createApp({
@@ -56,6 +62,7 @@ export default function createApp({
     appBaseUrl = "",
     devReload,
     devReloadBootId,
+    replay = replayConfig(),
 } = {}) {
     if (!sessionSecret) {
         throw new Error("sessionSecret is required.");
@@ -83,10 +90,17 @@ export default function createApp({
     };
     app.locals.devReload = devReload ?? !isProduction();
     app.locals.devReloadBootId = devReloadBootId ?? Date.now().toString();
+    app.locals.replay = replay;
 
     app.disable("x-powered-by");
     app.use(securityHeaders);
+    app.use(replayPages);
     app.use(express.static(path.join(here, "..", "public")));
+    // Only this one file of the package is reachable.
+    app.get("/vendor/posthog.js", (_req, res) => {
+        // `root` matters: pnpm keeps packages under a dot folder, which send refuses to serve from a bare path.
+        res.sendFile(path.basename(browserSdk), { root: path.dirname(browserSdk) });
+    });
     // The Messenger API has no cookie or CSRF token, so it comes before both. It has its own, larger limit: one batch
     // is a fetch and a few result uploads, and a retry loop on a bad signal should not lock the dispatcher out.
     app.use(messengerApiRoutes(rateLimit({ windowMs: 15 * 60 * 1000, max: apiRateLimitMax })));

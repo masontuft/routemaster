@@ -8,6 +8,7 @@ The only JSON routes are the two Messenger routes in [Messenger API](#messenger-
 | --- | --- | --- | --- | --- |
 | GET | `/` | public | | Home |
 | GET | `/health` | public | | Body `ok` (200) when `SELECT 1` succeeds, otherwise 503 |
+| GET | `/vendor/posthog.js` | public | | PostHog's browser SDK, served from the installed package for session replay ([ADR 0019](../adr/0019-product-analytics-and-error-tracking-posthog.md)) |
 | GET | `/__dev/boot` | dev reload only | | Boot id as text. 404 when dev reload is off |
 | GET, POST | `/register` | public | `email`, `password`, `confirm` | Creates a customer and starts a session |
 | GET, POST | `/login` | public | `email`, `password` | POST is rate limited |
