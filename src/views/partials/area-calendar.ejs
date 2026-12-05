@@ -1,5 +1,5 @@
-<section class="area-calendar" aria-labelledby="calendar-heading">
-    <h2 id="calendar-heading">Area Calendar</h2>
+<details class="area-calendar" open>
+    <summary><h2 id="calendar-heading">Area Calendar</h2></summary>
     <nav class="workflow-actions" aria-label="Calendar Month">
         <% if (calendar.previous) { %><a href="<%= calendarUrl(calendar.previous) %>">Previous Month</a><% } %>
         <a href="<%= calendarUrl(calendar.today.slice(0, 7)) %>">Today</a>
@@ -65,4 +65,4 @@
             </li>
         <% }); %>
     </ol>
-</section>
+</details>
