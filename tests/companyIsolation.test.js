@@ -2,6 +2,7 @@ import { test, before, beforeEach, after } from "node:test";
 import assert from "node:assert";
 import request from "supertest";
 import { testDb } from "./helpers/db.js";
+import { listen } from "./helpers/listen.js";
 import createApp from "../src/app.js";
 import * as User from "../src/models/user.js";
 import * as Customer from "../src/models/customer.js";
@@ -42,14 +43,6 @@ let annProperty;
 let bo;
 let boProperty;
 let type2;
-
-function listen(application) {
-    return new Promise((resolve) => {
-        const started = application.listen(0, () => {
-            resolve(started);
-        });
-    });
-}
 
 before(() => {
     return db.reset();
