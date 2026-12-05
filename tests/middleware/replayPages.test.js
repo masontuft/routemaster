@@ -82,6 +82,7 @@ test("public reviews and signed-in customer pages are recorded, forgot password 
 
 test("the customer page is recorded except while it shows a new link", () => {
     assert.equal(isRecorded("staff/customer", { newLink: null }), true);
+    assert.equal(isRecorded("home", null), true, "null render options must not break rendering");
     assert.equal(isRecorded("staff/customer", { newLink: "https://example.com/l/abc" }), false);
 });
 

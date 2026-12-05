@@ -66,7 +66,8 @@ export const RECORDED_VIEWS = new Set([
 
 export function isRecorded(view, values = {}) {
     // The customer page shows a newly made scheduling link once, and that view of it is not recorded.
-    return RECORDED_VIEWS.has(view) && !values.newLink;
+    // `?.` because a caller may pass null: the default above only covers a missing argument.
+    return RECORDED_VIEWS.has(view) && !values?.newLink;
 }
 
 // Sets res.locals.replayPage for every render, from the view being rendered rather than the URL: one URL can render a
