@@ -32,6 +32,7 @@ router.post("/staff/customers/:id/links/:linkId/revoke", Staff.revokeLink);
 router.get("/staff/areas", Areas.list);
 router.post("/staff/areas", Areas.create);
 router.post("/staff/areas/cities", Areas.setCities);
+router.post("/staff/areas/calendar/days", Areas.editCalendarDay);
 router.get("/staff/areas/:id", Areas.show);
 router.post("/staff/areas/:id", Areas.rename);
 router.post("/staff/areas/:id/days", Areas.addDays);

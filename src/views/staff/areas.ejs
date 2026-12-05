@@ -9,12 +9,15 @@
 <p>An area is a group of properties worked on the same days. Assign each property to an area on its edit page,
     then give the area the days you will be there. The city is used to find a property's address on a map when the property
     has no city of its own.</p>
+<%- include("../partials/area-calendar") %>
+<h2>Area Details</h2>
 <% if (areas.length === 0) { %>
     <p>No areas yet.</p>
 <% } else { %>
     <form method="post" action="/staff/areas/cities">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <%- include("../partials/rebooking-context") %>
+    <input type="hidden" name="month" value="<%= calendar.month %>">
     <div class="table-scroll" role="region" aria-label="Areas" tabindex="0">
     <table>
         <thead><tr><th>Area</th><th>City</th><th>Properties</th><th><%= rebookingContext ? `${rebookingContext.year} Service Days` : "Upcoming Days" %></th><th></th></tr></thead>
@@ -38,6 +41,7 @@
 <form method="post" action="/staff/areas">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <%- include("../partials/rebooking-context") %>
+    <input type="hidden" name="month" value="<%= calendar.month %>">
     <label for="name">Area Name</label>
     <input id="name" name="name" value="<%= values.name || "" %>" required maxlength="80">
     <button type="submit">Add Area</button>

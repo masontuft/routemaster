@@ -1,0 +1,152 @@
+import { test, beforeEach, after } from "node:test";
+import assert from "node:assert/strict";
+import request from "supertest";
+import { testDb } from "./helpers/db.js";
+import { listen } from "./helpers/listen.js";
+import createApp from "../src/app.js";
+import * as User from "../src/models/user.js";
+import * as Area from "../src/models/area.js";
+import { hashPassword } from "../src/utils/password.js";
+import { todayString } from "../src/utils/validation.js";
+
+const db = testDb("area_calendar");
+let app;
+let server;
+let staff;
+let areaId;
+const day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+const month = day.slice(0, 7);
+
+async function send(agent, action, fields) {
+    const page = await agent.get("/staff/areas");
+    const _csrf = page.text.match(/name="_csrf" value="([^"]+)"/)[1];
+    return agent.post(action).type("form").send({ _csrf, ...fields });
+}
+
+async function login(roleName) {
+    const agent = request.agent(server);
+    const email = `${roleName}@example.com`;
+    await User.create(db.pool, { companyId: 1, email, passwordHash: await hashPassword("longenough"), roleName });
+    const page = await agent.get("/login");
+    const _csrf = page.text.match(/name="_csrf" value="([^"]+)"/)[1];
+    await agent.post("/login").type("form").send({ email, password: "longenough", _csrf });
+    return agent;
+}
+
+beforeEach(async () => {
+    server?.close();
+    app?.locals.sessionStore.close();
+    await db.reset();
+    app = createApp({ pool: db.pool, sessionSecret: "calendar-test-secret" });
+    server = await listen(app);
+    areaId = await Area.create(db.pool, 1, "North <Bench>");
+    staff = await login("dispatcher");
+});
+
+after(async () => {
+    server?.close();
+    app?.locals.sessionStore.close();
+    await db.close();
+});
+
+test("month shows all areas stacked on the same day, escaped names and contextual links above the table", async () => {
+    const second = await Area.create(db.pool, 1, "South");
+    await Area.addDays(db.pool, 1, areaId, [day]);
+    await Area.addDays(db.pool, 1, second, [day]);
+    const page = await staff.get(`/staff/areas?month=${month}`);
+    assert.equal(page.status, 200);
+    assert.ok(page.text.indexOf("Area Calendar") < page.text.indexOf("Area Details"));
+    assert.ok(page.text.includes(`href="/staff/day-board?day=${day}"`));
+    assert.ok(page.text.includes(`href="/staff/areas/${areaId}"`));
+    const cell = page.text.split(`<time datetime="${day}">`)[1].split('</ul>')[0];
+    assert.match(cell, /North &lt;Bench&gt;/);
+    assert.match(cell, /South/);
+    assert.doesNotMatch(cell, /North <Bench>/);
+    assert.equal((page.text.match(/class="calendar-day[ "]/g) ?? []).length > 27, true);
+});
+
+test("calendar adds once and removes only the selected assignment, retaining month and rebooking context", async () => {
+    const second = await Area.create(db.pool, 1, "South");
+    await Area.addDays(db.pool, 1, second, [day]);
+    const fields = { areaId, day, month, rebookingYear: day.slice(0, 4), rebookingArea: "all" };
+    const action = "/staff/areas/calendar/days";
+    const owner = await login("owner");
+    for (const agent of [staff, owner]) {
+        const added = await send(agent, action, { ...fields, operation: "add" });
+        assert.equal(added.status, 303);
+        assert.equal(added.headers.location,
+            `/staff/areas?rebookingYear=${day.slice(0, 4)}&rebookingArea=all&month=${month}`);
+    }
+    assert.deepEqual(await Area.upcomingDays(db.pool, 1, areaId, todayString()), [day]);
+    const removed = await send(staff, action, { ...fields, operation: "remove" });
+    assert.equal(removed.status, 303);
+    assert.deepEqual(await Area.upcomingDays(db.pool, 1, areaId, todayString()), []);
+    assert.deepEqual(await Area.upcomingDays(db.pool, 1, second, todayString()), [day]);
+    assert.equal((await send(staff, action, { ...fields, operation: "remove" })).status, 400);
+});
+
+test("calendar refuses invalid dates, past dates, the date horizon, invalid actions and a different rebooking year", async () => {
+    const action = "/staff/areas/calendar/days";
+    const fields = { areaId, day, month, operation: "add" };
+    const past = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const far = new Date(Date.now() + 368 * 86400000).toISOString().slice(0, 10);
+    for (const changed of [
+        { day: "2027-02-30" }, { day: "bad" }, { day: "" }, { day: past }, { day: far },
+        { operation: "unknown" }, { rebookingYear: String(Number(day.slice(0, 4)) + 1), rebookingArea: "all" },
+    ]) {
+        const result = await send(staff, action, { ...fields, ...changed });
+        assert.equal(result.status, 400);
+        assert.match(result.text, /Area Calendar/);
+    }
+    assert.deepEqual(await Area.upcomingDays(db.pool, 1, areaId, todayString()), []);
+});
+
+test("calendar bounds its query to one month and company and rejects cross-company edits", async () => {
+    await db.pool.query("INSERT INTO companies (id, name, slug) VALUES (2, 'Other Company', 'other')");
+    const foreign = await Area.create(db.pool, 2, "Private Foreign Area");
+    const nextMonth = new Date(`${month}-01T00:00:00Z`);
+    nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1);
+    const outside = nextMonth.toISOString().slice(0, 10);
+    await Area.addDays(db.pool, 2, foreign, [day]);
+    await Area.addDays(db.pool, 1, areaId, [day, outside]);
+    const rows = await Area.daysInMonth(db.pool, 1, `${month}-01`, outside);
+    assert.deepEqual(rows, [{ id: areaId, name: "North <Bench>", day }]);
+    const page = await staff.get(`/staff/areas?month=${month}`);
+    assert.doesNotMatch(page.text, /Private Foreign Area/);
+    for (const operation of ["add", "remove"]) {
+        assert.equal((await send(staff, "/staff/areas/calendar/days", {
+            areaId: foreign, day, month, operation,
+        })).status, 404);
+    }
+    assert.deepEqual(await Area.upcomingDays(db.pool, 2, foreign, todayString()), [day]);
+});
+
+test("calendar browsing handles empty, past and malformed months; rebooking context survives navigation", async () => {
+    const pastDay = "2020-02-29";
+    await Area.addDays(db.pool, 1, areaId, [pastDay]);
+    const past = await staff.get("/staff/areas?month=2020-02");
+    assert.equal(past.status, 200);
+    assert.match(past.text, /February 2020/);
+    assert.match(past.text, /North &lt;Bench&gt;/);
+    assert.doesNotMatch(past.text, /name="operation" value="remove"/);
+    const empty = await staff.get("/staff/areas?month=2020-03");
+    assert.match(empty.text, /No areas assigned this month/);
+    for (const query of ["month=bad", "month=2026-13", "month=2026-02&month=2026-03"]) {
+        assert.equal((await staff.get(`/staff/areas?${query}`)).status, 200);
+    }
+    const year = Number(todayString().slice(0, 4)) + 1;
+    const setup = await staff.get(`/staff/areas?rebookingYear=${year}&rebookingArea=all`);
+    assert.ok(setup.text.includes(`January ${year}`));
+    assert.ok(setup.text.includes(`rebookingYear=${year}&amp;rebookingArea=all&amp;month=${year}-02`));
+});
+
+test("calendar edits require staff authentication and a valid CSRF token", async () => {
+    const fields = { areaId, day, month, operation: "add" };
+    const action = "/staff/areas/calendar/days";
+    assert.equal((await staff.post(action).type("form").send(fields)).status, 403);
+    const customer = await login("customer");
+    const page = await customer.get("/requests");
+    const _csrf = page.text.match(/name="_csrf" value="([^"]+)"/)[1];
+    assert.equal((await customer.post(action).type("form").send({ _csrf, ...fields })).status, 403);
+    assert.deepEqual(await Area.upcomingDays(db.pool, 1, areaId, todayString()), []);
+});
