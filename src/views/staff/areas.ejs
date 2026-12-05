@@ -10,7 +10,7 @@
     then give the area the days you will be there. The city is used to find a property's address on a map when the property
     has no city of its own.</p>
 <%- include("../partials/area-calendar") %>
-<details class="areas-section" open>
+<details class="areas-section">
     <summary><h2>Area Details</h2></summary>
     <% if (areas.length === 0) { %>
         <p>No areas yet.</p>
@@ -39,7 +39,7 @@
         </form>
     <% } %>
 </details>
-<details class="areas-section" open>
+<details class="areas-section">
     <summary><h2>Add an Area</h2></summary>
     <form method="post" action="/staff/areas">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
