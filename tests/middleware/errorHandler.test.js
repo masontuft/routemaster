@@ -8,9 +8,8 @@ import request from "supertest";
 import createApp from "../../src/app.js";
 import errorHandler from "../../src/middleware/errorHandler.js";
 import { listen } from "../helpers/listen.js";
-// The view's <h1> is filled in at run time, so the scan of static headings cannot see these. Importing the checker
-// also runs that file's own two tests here.
-import { chicagoProblems } from "../views/headings.test.js";
+// The view's <h1> is filled in at run time, so the scan of static headings cannot see these.
+import { chicagoProblems } from "../helpers/chicago.js";
 
 const views = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "src", "views");
 const FORM = "application/x-www-form-urlencoded";
