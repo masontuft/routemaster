@@ -35,6 +35,7 @@ const { default: createApp } = await import("../../src/app.js");
 test("error tracking receives server errors and a 413, and no other expected client error", async (t) => {
     assert.strictEqual(posthog.host, standInUrl);
     t.mock.method(console, "error", () => {});
+    t.mock.method(console, "warn", () => {});
     t.after(() => {
         standIn.close();
     });

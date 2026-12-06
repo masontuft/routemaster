@@ -46,6 +46,12 @@ export default function errorHandler(error, req, res, next) {
         console.error(error);
     }
 
+    // One of the app's own limits may be too low, and PostHog may not be set up, so the server log hears of it too.
+    // Only the method and body-parser's fixed name for the limit: nothing the request carried.
+    if (status === 413) {
+        console.warn(`Refused a ${req.method} request as too large (413, ${error.type}).`);
+    }
+
     const pageStyle = status === 403 || status === 429 ? "app" : "loud";
     const isDevelopment = String(process.env.NODE_ENV ?? "").trim().toLowerCase() === "development";
     const errorDetails = isDevelopment ? error?.stack ?? String(error) : null;

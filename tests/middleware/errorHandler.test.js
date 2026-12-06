@@ -63,8 +63,9 @@ const refused = [
 ];
 
 for (const [name, status, heading, send] of refused) {
-    test(`${name} answers ${status} with its own page and is not logged`, async (t) => {
+    test(`${name} answers ${status} with its own page and is not logged as an error`, async (t) => {
         const logged = t.mock.method(console, "error", () => {});
+        const warned = t.mock.method(console, "warn", () => {});
         const res = await send();
 
         assert.strictEqual(res.status, status);
@@ -75,8 +76,24 @@ for (const [name, status, heading, send] of refused) {
         assert.match(res.text, new RegExp(`<p class="code" aria-hidden="true">${status}</p>`));
         assert.match(res.text, /<body class="loud">/);
         assert.strictEqual(logged.mock.callCount(), 0);
+        // Only a 413 gets a line: it can mean one of the app's own limits is too low.
+        assert.strictEqual(warned.mock.callCount(), status === 413 ? 1 : 0);
     });
 }
+
+test("the line for a 413 names the limit and nothing the request carried", async (t) => {
+    const warned = t.mock.method(console, "warn", () => {});
+
+    await post(FORM, "secretField=1&".repeat(5001));
+    await post(FORM, `secretField=${"x".repeat(110000)}`);
+
+    assert.deepStrictEqual(warned.mock.calls.map((call) => {
+        return call.arguments;
+    }), [
+        ["Refused a POST request as too large (413, parameters.too.many)."],
+        ["Refused a POST request as too large (413, entity.too.large)."],
+    ]);
+});
 
 test("a token in a badly encoded path reaches neither the page nor the log", async (t) => {
     const logged = t.mock.method(console, "error", () => {});
