@@ -32,7 +32,7 @@ import publicContext from "./middleware/publicContext.js";
 import companyRoutes from "./routes/company.js";
 import accountRoutes from "./routes/account.js";
 import notFound from "./middleware/notFound.js";
-import errorHandler from "./middleware/errorHandler.js";
+import errorHandler, { isClientPageError } from "./middleware/errorHandler.js";
 import { isProduction } from "./utils/env.js";
 import { fetchPublicGoogleSheet } from "./import/googleSheet.js";
 import { createGeocoder } from "./geocoding/geocoder.js";
@@ -158,7 +158,21 @@ export default function createApp({
     app.use("/w/:slug", companyRoutes(limit));
     app.use(notFound);
     if (posthog) {
-        setupExpressErrorHandler(posthog, app);
+        // posthog-node 6.0.6 has no skip option: take the one middleware its helper passes to `use`, and run it
+        // only for errors to track. Check this still holds when upgrading the SDK.
+        let captureError;
+        setupExpressErrorHandler(posthog, {
+            use: (middleware) => {
+                captureError = middleware;
+            },
+        });
+        app.use((error, req, res, next) => {
+            if (isClientPageError(error)) {
+                return next(error);
+            }
+
+            return captureError(error, req, res, next);
+        });
     }
     app.use(errorHandler);
 

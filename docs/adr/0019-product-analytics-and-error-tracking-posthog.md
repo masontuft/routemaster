@@ -29,6 +29,7 @@ Sending anything to a third party widens the trust boundary in [ADR 0010](0010-d
 - **Events are named for what happened, with counts and ids only:** `account_registered`, `user_logged_in`, `service_request_created` / `_updated` / `_cancelled` / `_confirmed`, `review_saved` / `_removed`, `spreadsheet_import_completed`, `scheduling_link_batch_created`, `messenger_batch_staged` / `_restaged`, `rebooking_links_created`, `route_plan_built`. Events that depend on a database change fire only when the model reports the change happened. No event carries a name, phone, address, note or review text.
 - **Everything is scrubbed before it is sent** (`beforeSend` in `public/js/posthogScrub.js`): the query string and fragment are removed from `$current_url`, `$request_path` and `$pathname`; the token segment of `/reset-password/:token`, `/staff-invite/:token`, `/l/:token` and `/api/messenger/batches/:token` is replaced with `:token`; and `$ip` is deleted. The browser uses the same file. A test reads `src/routes` and fails when a `:token` route is not covered.
 - **Unhandled exceptions** are captured with `setupExpressErrorHandler`, placed before the app's own error handler, and `enableExceptionAutocapture`.
+- **Expected client errors are not sent** (Mason, 2026-12-05). An error the app answers with its own 403, 404 or 429 page never reaches the capture: `src/app.js` takes the helper's middleware and skips it when `isClientPageError` (`src/middleware/errorHandler.js`) is true. That covers unknown pages, a missing or wrong CSRF token, a refused role or honeypot field, and the rate limit. Everything the app answers with its 500 page is still sent, including a badly encoded path (400), too many form fields (413) and an unsupported charset or encoding (415). A page that answers with its own status without raising an error, such as a form shown again with 400, was never sent. Errors from the Messenger API are answered by that router's own handler and are not sent either, whatever their status.
 - **Shutdown flushes the queue.** On SIGINT or SIGTERM the server stops accepting connections, waits up to three seconds for PostHog to send what is queued, then exits 0. A shutdown that does not finish in three seconds exits 1.
 
 ## Session replay
@@ -46,6 +47,8 @@ Sending anything to a third party widens the trust boundary in [ADR 0010](0010-d
 - **PostHog's pasted snippet** (on 2026-12-01 any browser SDK was rejected). Still rejected: it loads code from PostHog's hosts, so `script-src` would have to allow them.
 - **Record every page and rely on masking.** Rejected: a link, a CSV or a QR code can carry a secret in a form masking was not built for.
 - **A separate replay switch, off by default.** Mason chose not to have one.
+- **Skipping every 4xx.** Rejected: 400, 413 and 415 show the visitor a server failure, so they should be heard about.
+- **Dropping client errors in `beforeSend`** by response status. Rejected: the helper waits at most a second for the status, so the filter would depend on timing.
 - **Logs through OpenTelemetry.** Built in the first setup and removed: it added three dependencies to send two start and stop messages.
 - **Sending the email as a person property** to find a user in PostHog. Rejected: it is personal data and the numeric id already identifies the person to the people who can look it up in the database.
 - **Dropping the request-context helper.** Rejected: the error handler builds the same URL from the request, so exceptions would leak anyway, and error tracking is the point.
@@ -54,6 +57,7 @@ Sending anything to a third party widens the trust boundary in [ADR 0010](0010-d
 ## Consequences
 
 - PostHog (a third party) receives events with the user id, role and company id, request methods and masked paths, user agents and exception traces. The host (`us.i.posthog.com` or the EU one) decides where it is stored.
+- A fault that shows up only as a 403, 404 or 429, such as a form that sends no CSRF token or a limit set too low, no longer appears in error tracking.
 - An exception message or stack that itself contains a secret or personal value is not scrubbed. No such message is known; new errors that interpolate user input should be reviewed.
 - Only the first request of a visitor with no session has no user id; an exception then is personless.
 - PostHog also receives recordings of listed pages: layout, pointer movement, clicks, scrolling, page paths (which contain record ids), browser and screen details, and the numeric user id. The value of a ticked checkbox or radio button is not masked; today these are record ids and fixed words, and a test keeps it so.
@@ -66,7 +70,7 @@ Sending anything to a third party widens the trust boundary in [ADR 0010](0010-d
 
 ## References
 
-- `node_modules/posthog-node/dist/extensions/express.mjs` was read: it shows the request-context helper sets `$current_url`, `$request_method`, `$request_path`, `$user_agent` and `$ip`, and that the error handler builds the same data.
+- `node_modules/posthog-node/dist/extensions/express.mjs` was read: it shows the request-context helper sets `$current_url`, `$request_method`, `$request_path`, `$user_agent` and `$ip`, and that the error handler builds the same data. It was read again on 2026-12-05: `setupExpressErrorHandler` has no option to skip errors. `tests/middleware/errorTracking.test.js` checks what is and is not sent against a stand-in for PostHog on the same machine.
 - PostHog's own documentation pages were not opened when this ADR was written; the SDK's type definitions in `node_modules/posthog-node/dist/types.d.ts` were the source for `beforeSend`.
 - Session replay was checked on 2026-12-04 by running the app on test data against a stand-in for PostHog on the same machine and searching everything the browser sent. One run on fictional data against PostHog itself showed the SDK loading under the policy, a recording being stored and no IP address on events; the recording's contents were not inspected there, and that run came before recording was moved to start after the identity is set.
 - [ADR 0010](0010-deployment-and-trust-boundary.md), [environment variables](../setup/environment-variables.md).
