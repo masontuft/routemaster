@@ -1,0 +1,12 @@
+<%- include("partials/head") %>
+<section class="shout">
+    <p class="code" aria-hidden="true"><%= status %></p>
+    <h1><%= title %></h1>
+    <p><%= message %></p>
+    <p class="actions">
+        <a href="<%= locals.base || "/" %>">Back to Home</a>
+        <a href="<%= locals.base %>/services">Services</a>
+        <a href="<%= locals.base %>/contact">Contact</a>
+    </p>
+</section>
+<%- include("partials/foot") %>
