@@ -25,6 +25,14 @@ test("scrubUrl masks the token when the route is mounted under a company's /w/<s
     assert.equal(scrubUrl("https://example.com/w/acme/api/messenger/batches/abc123/results"), "https://example.com/w/acme/api/messenger/batches/:token/results");
 });
 
+// Express matches routes without regard to letter case, so a mixed-case URL still carries a working token.
+test("scrubUrl masks the token whatever the letter case of the path", () => {
+    assert.equal(scrubUrl("/Reset-Password/abc123"), "/reset-password/:token");
+    assert.equal(scrubUrl("/STAFF-INVITE/abc123"), "/staff-invite/:token");
+    assert.equal(scrubUrl("/L/abc123"), "/l/:token");
+    assert.equal(scrubUrl("/W/acme/API/Messenger/Batches/abc123/results"), "/W/acme/api/messenger/batches/:token/results");
+});
+
 test("scrubUrl drops the query string and fragment, and keeps the origin of an absolute URL", () => {
     assert.equal(scrubUrl("/requests/4?token=secret#top"), "/requests/4");
     assert.equal(scrubUrl("https://example.com/l/abc123?x=1"), "https://example.com/l/:token");
