@@ -19,15 +19,18 @@ function areaLocation(req, id) {
     return `/staff/areas/${id}${contextFrom(req)?.query ?? ""}`;
 }
 
-function listLocation(req, month) {
+function listLocation(req, month, calendarOpen = false) {
     const query = new URLSearchParams(contextFrom(req)?.query.slice(1) ?? "");
     if (month) {
         query.set("month", month);
     }
-    return `/staff/areas${query.size > 0 ? `?${query}` : ""}`;
+    if (calendarOpen) {
+        query.set("calendar", "open");
+    }
+    return `/staff/areas${query.size > 0 ? `?${query}` : ""}${calendarOpen ? "#calendar-heading" : ""}`;
 }
 
-async function listPage(req, res, { errors = [], values = {}, status = 200 } = {}) {
+async function listPage(req, res, { errors = [], values = {}, status = 200, calendarOpen = false } = {}) {
     const context = contextFrom(req);
     const today = todayString();
     const source = req.method === "GET" ? req.query : req.body;
@@ -43,8 +46,9 @@ async function listPage(req, res, { errors = [], values = {}, status = 200 } = {
     res.status(status).render("staff/areas", {
         title: "Areas", areas, errors, values, rebookingContext: context,
         calendar: areaCalendar(month, assignments, today), minDay, maxDay,
+        calendarOpen: calendarOpen || req.query.calendar === "open",
         calendarUrl: (selectedMonth) => {
-            return listLocation(req, selectedMonth);
+            return listLocation(req, selectedMonth, true);
         },
     });
 }
@@ -67,14 +71,16 @@ export async function editCalendarDay(req, res) {
         errors.push("Choose whether to add or remove an assignment.");
     }
     if (errors.length > 0) {
-        return listPage(req, res, { errors, values: req.body, status: 400 });
+        return listPage(req, res, { errors, values: req.body, status: 400, calendarOpen: true });
     }
     if (req.body.operation === "add") {
         await Area.addDays(req.app.locals.db, companyOf(req), area.id, [day]);
     } else if (!await Area.removeDay(req.app.locals.db, companyOf(req), area.id, day)) {
-        return listPage(req, res, { errors: ["That assignment was already removed. Refresh and try again."], status: 400 });
+        return listPage(req, res, {
+            errors: ["That assignment was already removed. Refresh and try again."], status: 400, calendarOpen: true,
+        });
     }
-    res.redirect(303, listLocation(req, calendarMonth(req.body.month, day.slice(0, 7))));
+    res.redirect(303, listLocation(req, calendarMonth(req.body.month, day.slice(0, 7)), true));
 }
 
 export async function list(req, res) {

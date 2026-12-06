@@ -55,6 +55,8 @@ test("month shows all areas stacked on the same day, escaped names and contextua
     await Area.addDays(db.pool, 1, second, [day]);
     const page = await staff.get(`/staff/areas?month=${month}`);
     assert.equal(page.status, 200);
+    assert.match(page.text, /<details class="area-calendar areas-section">/);
+    assert.ok(page.text.includes("calendar=open#calendar-heading"));
     assert.ok(page.text.indexOf("Area Calendar") < page.text.indexOf("Area Details"));
     assert.ok(page.text.includes(`href="/staff/day-board?day=${day}"`));
     assert.ok(page.text.includes(`href="/staff/areas/${areaId}"`));
@@ -77,14 +79,22 @@ test("calendar adds once and removes only the selected assignment, retaining mon
         const added = await send(agent, action, { ...fields, operation: "add" });
         assert.equal(added.status, 303);
         assert.equal(added.headers.location,
-            `/staff/areas?rebookingYear=${day.slice(0, 4)}&rebookingArea=all&month=${month}`);
+            `/staff/areas?rebookingYear=${day.slice(0, 4)}&rebookingArea=all&month=${month}&calendar=open#calendar-heading`);
+        const returned = await agent.get(added.headers.location.split("#")[0]);
+        assert.match(returned.text, /<details class="area-calendar areas-section" open>/);
+        assert.doesNotMatch(returned.text, /<details class="areas-section" open>/);
     }
     assert.deepEqual(await Area.upcomingDays(db.pool, 1, areaId, todayString()), [day]);
     const removed = await send(staff, action, { ...fields, operation: "remove" });
     assert.equal(removed.status, 303);
+    const returned = await staff.get(removed.headers.location.split("#")[0]);
+    assert.match(returned.text, /<details class="area-calendar areas-section" open>/);
+    assert.doesNotMatch(returned.text, /<details class="areas-section" open>/);
     assert.deepEqual(await Area.upcomingDays(db.pool, 1, areaId, todayString()), []);
     assert.deepEqual(await Area.upcomingDays(db.pool, 1, second, todayString()), [day]);
-    assert.equal((await send(staff, action, { ...fields, operation: "remove" })).status, 400);
+    const stale = await send(staff, action, { ...fields, operation: "remove" });
+    assert.equal(stale.status, 400);
+    assert.match(stale.text, /<details class="area-calendar areas-section" open>/);
 });
 
 test("calendar refuses invalid dates, past dates, the date horizon, invalid actions and a different rebooking year", async () => {
@@ -98,7 +108,7 @@ test("calendar refuses invalid dates, past dates, the date horizon, invalid acti
     ]) {
         const result = await send(staff, action, { ...fields, ...changed });
         assert.equal(result.status, 400);
-        assert.match(result.text, /Area Calendar/);
+        assert.match(result.text, /<details class="area-calendar areas-section" open>/);
     }
     assert.deepEqual(await Area.upcomingDays(db.pool, 1, areaId, todayString()), []);
 });
