@@ -39,7 +39,7 @@ Shared anti-slop floors are in `ui-design-foundations`. This file does not repea
 
 ## Components and shape
 
-- `error`: Radius is 4 px on inputs and buttons and 6 px on cards. Pills are for tags only.
+- `error`: Use the shared squircle treatment and component-size radius tokens from `ui-design-foundations`. This supersedes the former 4 px controls / 6 px cards / pill-tags rule.
 - `warn`: Show depth with 1 px borders first. Use at most one shadow level for overlays like menus and dialogs. Atlassian's elevation model (surface, raised, overlay) is the reference ([Atlassian elevation](https://atlassian.design/foundations/elevation)).
 - `error`: Primary buttons are solid `--color-brand`, secondary buttons are outlined, and tertiary actions are text links. Allow one primary button per view.
 - `error`: Form labels sit above inputs, always visible. Errors are inline, in text plus an icon, with a summary at the top for long forms (the GOV.UK pattern).
@@ -85,7 +85,7 @@ Colors come from `ui-design-foundations`. This block does not set hues.
     --measure: 65ch;
 
     /* Shape and depth */
-    --radius-control: 4px; --radius-card: 6px;
+    /* Corner shape and radius tokens come from ui-design-foundations. */
     --border-width: 1px;
     --shadow-overlay: 0 2px 8px oklch(0 0 0 / 0.12);
     --focus-ring: 2px solid var(--color-focus);

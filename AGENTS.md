@@ -75,6 +75,7 @@ Follow the `coding-style-preferences` skill for indentation, naming, language se
 Floors, the shared palette, and anti-slop rules are in `ui-design-foundations`. When a style skill is loaded it is authoritative for its rules. Foundations floors still apply. This file records the choice and points at the skills. It does not copy their rules.
 
 - Base style: `ui-style-conservative`.
+- Corner choice (Mason, 2026-12-05): Apple-inspired squircles across all page styles; implementation and fallback rules live in `ui-design-foundations`.
 - Page and section overrides: marketing pages (home, services and pricing, about, contact) use `ui-style-futuristic`. The custom 404 and error pages use `ui-style-over-the-top`.
 - Palette: `enterprise` (settled, Mason, 2026-11-02): deep blue, white, and bubblegum pink. Brand choice (Mason, 2026-10-31): pink accent is the one loud element, system fonts only, no invented stats or testimonials on marketing pages.
 - Mobile platform layer: `ui-design-mobile` applies as phone-browser responsiveness for this website. It combines with the style of the page. It does not replace the base style. There is no native app in this repo.

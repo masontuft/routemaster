@@ -13,7 +13,11 @@ These labels match `spirit-of-the-law-linting`. `error` is the letter of the law
 
 Headings in UI copy follow `typography-modified-chicago-case`.
 
-Shared floors stay where they are. Contrast, the house target size, reduced motion, Core Web Vitals thresholds, the anti-slop list, and `rem` / `dp` live in `ui-design-foundations`. Type scale, color, radius, and motion duration live in the active `ui-style-*` skill. The native-versus-web table in foundations still decides how a token is expressed. This skill adds the mobile layer on top of that table.
+Shared floors stay where they are. Contrast, the house target size, reduced motion, Core Web Vitals thresholds, the anti-slop list, and `rem` / `dp` live in `ui-design-foundations`. Type scale and motion duration live in the active `ui-style-*` skill; color and corner shape/size tokens live in `ui-design-foundations`. The native-versus-web table in foundations still decides how a token is expressed. This skill adds the mobile layer on top of that table.
+
+## Corner shape
+
+Use the shared squircle treatment from `ui-design-foundations` on phones and tablets too. Do not switch back to capsules or hard corners at a breakpoint. On phone browsers use the same feature detection and rounded fallback; on native targets use the supported continuous-corner API described there. This repository's mobile layer remains web responsiveness, not a native implementation.
 
 ## Layout
 
@@ -142,7 +146,7 @@ TODO (Mason): a kilobyte cap for the JavaScript bundle and for images is not in 
 
 ## How each style adapts
 
-Only the mobile delta is here. Color, type scale, radius, shadow, and motion duration stay in the style skill. Every section still reads the foundations palette, including when one screen mixes styles.
+Only the mobile delta is here. Type scale, shadow, and motion duration stay in the style skill; palette and corner shape/size tokens stay in foundations. Every section still reads the foundations palette, including when one screen mixes styles.
 
 ### Conservative
 

@@ -25,7 +25,7 @@ Shared anti-slop floors are in `ui-design-foundations`. This file does not repea
 - `error`: **Separate a content layer from a control layer.** Glass goes only on floating navigation and controls (tab bars, toolbars, sheets, popovers). Apple's rule is "Don't use Liquid Glass in the content layer" ([HIG Materials](https://developer.apple.com/design/human-interface-guidelines/materials)). Content cards use solid or standard materials.
 - `warn`: Bento grid sections should have 4–8 tiles, with one anchor tile about 1.5–2× the area of the next largest. Mix content types (demo, stat, quote, list) rather than repeating identical cards ([bento guide](https://brainy.ink/paper/bento-grid-design-guide)). On mobile, collapse to one column in DOM order, anchor first.
 - `error`: A bento is a semantic list (`<ul>`/`<li>`) with a heading in each cell. When tiles must be read in sequence or compared row by row, use a table.
-- `warn`: Keep corner radii concentric. Inner radius = outer radius − padding. That is Apple's concentric rule.
+- `warn`: Keep nested squircle corners visually concentric, allowing for inset spacing. Check the rendered result rather than treating a circular-radius subtraction as an exact continuous-curve formula.
 
 ## Typography
 
@@ -43,7 +43,7 @@ Shared anti-slop floors are in `ui-design-foundations`. This file does not repea
 
 ## Components and shape
 
-- `warn`: Radius is 12 px on controls, 20 px on cards, and 28 px on sheets, with pills for primary capsule buttons. M3 Expressive suggests mixing round and square shapes to create tension, and breaking from the surrounding shape style to draw attention ([M3 Expressive](https://m3.material.io/blog/building-with-m3-expressive)). One radius on every element is the shared anti-slop warning. These four tokens are the decision.
+- `error`: Use the shared squircle treatment and component-size radius tokens from `ui-design-foundations`; do not introduce capsule buttons or mix square and round corner families.
 - `warn`: Show depth with translucency, a 1 px inner highlight border (`oklch(1 0 0 / 0.1)`), and large soft shadows. Limit glass to the few most important controls. Apple: "Use Liquid Glass effects sparingly" ([HIG Materials](https://developer.apple.com/design/human-interface-guidelines/materials)).
 - `error`: Interactive borders and input outlines use `--color-border` and still hit 3:1. Decorative hairlines are exempt.
 - `error`: Keep navigation predictable. Controls do not appear, vanish, or reflow based on context unless that change is essential. NN/g's iOS 26 review faults collapsing tab bars, an unlabeled back button, and crowded, smaller tap targets ([NN/g, Oct 2025](https://www.nngroup.com/articles/liquid-glass/)).
@@ -100,7 +100,7 @@ Shared anti-slop floors are in `ui-design-foundations`. This file does not repea
     --text-display: clamp(2.441rem, 2.08rem + 1.6vw, 3.553rem);
     --leading-body: 1.5; --leading-display: 1.05; --tracking-display: -0.02em;
 
-    --radius-control: 12px; --radius-card: 20px; --radius-sheet: 28px; --radius-pill: 999px;
+    /* Corner shape and radius tokens come from ui-design-foundations. */
     --blur-glass: 24px;
     --shadow-float: 0 8px 32px oklch(0 0 0 / 0.35);
     --focus-ring: 2px solid var(--color-focus);

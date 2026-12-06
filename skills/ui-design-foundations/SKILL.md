@@ -5,7 +5,7 @@ description: Use when building or reviewing any UI, before applying a ui-style-*
 
 # UI design foundations
 
-Every interface starts here, then applies the style skill the project selected. These floors are the letter of the law for accessibility, the shared palette, units, and performance. When a style skill is loaded it is authoritative for its rules. Foundations floors still apply. A style may add a rule or make a floor stricter, including radius, depth, motion, type scale, density, and how it uses the shared colors. It must not loosen a floor, and it must not override or redefine the brand palette. Mason signs off before an `error` ships, and he can override a `warn` when the content, the reading, or his judgment calls for it.
+Every interface starts here, then applies the style skill the project selected. These floors are the letter of the law for accessibility, the shared palette, units, and performance. When a style skill is loaded it is authoritative for its rules. Foundations floors still apply. A style may add a rule or make a floor stricter, including depth, motion, type scale, density, and how it uses the shared colors. Corner shape and size tokens remain shared. It must not loosen a floor, and it must not override or redefine the brand palette. Mason signs off before an `error` ships, and he can override a `warn` when the content, the reading, or his judgment calls for it.
 
 Project docs record the choice and point at the skills. They do not copy these rules. `master-doc-prompt` asks the question. The answer lives in the project's `AGENTS.md` or an ADR.
 
@@ -54,6 +54,35 @@ All of these are `error`.
 - `warn`: Use container queries for component-level responsiveness and media queries for page-level layout. Size containers are Baseline widely available ([MDN `container-type`](https://developer.mozilla.org/en-US/docs/Web/CSS/container-type)).
 - `warn`: Keep body text lines to about 45–75 characters (`max-inline-size: 65ch`). GOV.UK's two-thirds column exists for the same reason, at "no more than 75 characters per line" ([GOV.UK layout](https://design-system.service.gov.uk/styles/layout/)).
 - `warn`: Use `text-wrap: balance` on headings and `text-wrap: pretty` on paragraphs. It is Baseline ([MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/text-wrap)).
+
+## Shared corner shape
+
+For Routemaster only, Mason chose Apple-inspired continuous squircle corners on 2026-12-05. This project choice does not change the shared Skills library or other projects. This shape applies across the conservative, futuristic, over-the-top, and mobile styles; their typography, materials, and motion still differ.
+
+- `error`: Use the shared squircle treatment for all authored corners: controls, navigation items, cards, panels, dialogs, images with shaped containers, and decorative rounded surfaces. Replace hard-corner and capsule/pill overrides. Do not force semantic circles (radio controls, circular avatars) or unboxed page/layout edges into rounded rectangles.
+- `error`: Use component-size radius tokens, rather than one radius on everything: `--radius-control: 0.75rem`, `--radius-card: 1rem`, `--radius-sheet: 1.5rem`, and `--radius-detail: 0.25rem`. Radius sets the corner extent; shape sets its curve. These are Mason's design choices, not Apple-specified measurements.
+- `error`: On web, keep a nonzero `border-radius` fallback and progressively enhance with `corner-shape: squircle` inside `@supports`. Browser support is limited; unsupported engines keep ordinary rounded corners. CSS squircles are an Apple-inspired approximation, not a claim to reproduce Apple's native curve exactly ([MDN corner-shape](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/corner-shape)).
+- `error`: Preserve visible focus rings, borders, and touch targets. Do not clip an interactive element to simulate a squircle; clipping can cut off its focus indication or content.
+- On native Apple platforms, use the platform's continuous corner treatment when exposed by the framework (for example UIKit's `cornerCurve = .continuous`). Other native targets keep the radius fallback unless a supported continuous-corner API is available; do not add a drawing library just for this ([Apple continuous corners](https://developer.apple.com/videos/play/tech-talks/10857/)).
+
+```css
+:root {
+    --corner-shape: squircle;
+    --radius-control: 0.75rem;
+    --radius-card: 1rem;
+    --radius-sheet: 1.5rem;
+    --radius-detail: 0.25rem;
+}
+
+.control { border-radius: var(--radius-control); }
+.card { border-radius: var(--radius-card); }
+
+@supports (corner-shape: squircle) {
+    .control, .card { corner-shape: var(--corner-shape); }
+}
+```
+
+> Mason: 'Can you use an Apple "Squircle" design for all corners?'
 
 ## Shared palette
 
@@ -307,7 +336,7 @@ These are `warn`. Readability, the content, or Mason's judgment can override one
 1. **Indigo-to-violet as the unchosen accent.** Purple-to-blue is the default "innovative software" gradient ([Anthropic cookbook](https://platform.claude.com/cookbook/coding-prompting-for-frontend-aesthetics); [Fountain Institute](https://pages.thefountaininstitute.com/posts/7-tells-that-a-ui-is-ai-generated); [ai-design-tells A1 and A2](https://github.com/hankimis/ai-design-tells)). Purple itself can be the brand. The ai-design-tells corpus found Stripe's purple still scores as designed when the rest of the system is decided. Use a flat brand fill unless the active style names a gradient token and you can say what that gradient means. Keep a gradient inside one job.
 2. **The hero, three identical cards, and a CTA.** A centered hero, an "Introducing" pill, three identical icon cards, a logo strip, and a generic button is the landing-page median ([ai-design-tells C1](https://github.com/hankimis/ai-design-tells); [Design for AI](https://design.yaps.ai/docs/principles); [Slop Patterns](https://sloppatterns.com/)). Use it when the content really is three equal things. Otherwise the content picks the structure: a list, a table, one anchor plus supporting tiles, or the task form. A generic "Get started" is this warning when the product has a real verb ([ai-design-tells G2](https://github.com/hankimis/ai-design-tells)).
 3. **A face with no type decisions.** Inter, Roboto, and the system stack are allowed when the active style names them. The failure is one size band, default tracking, and no weight contrast ([ai-design-tells B1–B3](https://github.com/hankimis/ai-design-tells)). Apply that style's scale, weights, and tracking. A fashionable substitute reached for only to avoid Inter (Space Grotesk, Geist, Instrument Serif, Fraunces) is the same failure when the project did not record it ([Anthropic cookbook](https://platform.claude.com/cookbook/coding-prompting-for-frontend-aesthetics)).
-4. **One radius and one soft shadow on everything.** `rounded-2xl` and `shadow-lg` on buttons, cards, inputs, and images is a tell ([ai-design-tells C3 and E1](https://github.com/hankimis/ai-design-tells)). Use the style's radius and elevation tokens, which already differ by component. A card inside a card, and a different bright hue on every status pill, spend chrome that should mean something ([Fountain Institute](https://pages.thefountaininstitute.com/posts/7-tells-that-a-ui-is-ai-generated); [ai-design-tells A4 and E4](https://github.com/hankimis/ai-design-tells)).
+4. **One radius and one soft shadow on everything.** `rounded-2xl` and `shadow-lg` on buttons, cards, inputs, and images is a tell ([ai-design-tells C3 and E1](https://github.com/hankimis/ai-design-tells)). Use the shared squircle curve with component-size radius tokens and the style's elevation tokens; one corner family does not mean one radius or shadow on everything. A card inside a card, and a different bright hue on every status pill, spend chrome that should mean something ([Fountain Institute](https://pages.thefountaininstitute.com/posts/7-tells-that-a-ui-is-ai-generated); [ai-design-tells A4 and E4](https://github.com/hankimis/ai-design-tells)).
 5. **Spacing that does not show grouping.** The same padding on every card and the same gap between every section reads as a metronome ([ai-design-tells D1 and D2](https://github.com/hankimis/ai-design-tells)). So does a gap that jumps with no grouping reason. Vary space to show what belongs together, on the token scale. A value off that scale is already an error under Layout.
 6. **The second-order template.** Told to avoid purple gradients, models converge again: warm cream with a terracotta or clay accent, near-black with one acid-green accent, broadsheet hairlines, features numbered 01 / 02 / 03, one highlighted word in the headline, and all-caps mono eyebrows on every section ([Anthropic frontend-design skill](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md); [avoid-ai-design](https://github.com/funboy322/avoid-ai-design); [Slop Patterns, reflex cream](https://sloppatterns.com/)). Follow the recorded style. Leave the "more human" template alone.
 

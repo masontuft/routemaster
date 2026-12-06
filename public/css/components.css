@@ -429,3 +429,160 @@ article p:last-child {
         border-block-end: var(--border-width) solid var(--color-border);
     }
 }
+
+/* One chronological list becomes a month grid when there is room for seven columns. */
+.areas-section {
+    margin-block-end: var(--space-6);
+}
+
+.areas-section > summary {
+    cursor: pointer;
+    min-block-size: var(--target-min);
+    padding-block: var(--space-2);
+}
+
+.areas-section > summary h2 {
+    display: inline;
+    margin: 0;
+}
+
+.calendar-editor summary {
+    cursor: pointer;
+    min-block-size: var(--target-min);
+    padding-block: var(--space-2);
+    font-weight: var(--weight-strong);
+}
+
+.calendar-weekdays,
+.calendar-day-empty,
+.calendar-date-number {
+    display: none;
+}
+
+.calendar-days,
+.calendar-assignments {
+    list-style: none;
+    padding: 0;
+}
+
+.calendar-days {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.calendar-day {
+    margin: 0;
+    padding: var(--space-2);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    min-inline-size: 0;
+}
+
+.calendar-date {
+    position: relative;
+    inline-size: fit-content;
+    min-inline-size: var(--target-min);
+    max-inline-size: 100%;
+    justify-content: center;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-control);
+    background: var(--color-bg);
+    font-weight: var(--weight-strong);
+}
+
+.area-calendar .workflow-actions a,
+.calendar-assignments button {
+    border-radius: var(--radius-control);
+}
+
+.calendar-date,
+.calendar-assignments a {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-block-size: var(--target-min);
+    overflow-wrap: anywhere;
+}
+
+.calendar-date[aria-current="date"] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: var(--weight-strong);
+}
+
+.calendar-assignments {
+    margin: 0;
+}
+
+.calendar-assignments > li {
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-bg);
+    padding: var(--space-2);
+    margin-block-start: var(--space-2);
+}
+
+.calendar-assignments form {
+    display: block;
+}
+
+.calendar-assignments button {
+    max-inline-size: 100%;
+    padding-inline: var(--space-2);
+}
+
+@media (min-width: 60rem) {
+    .calendar-weekdays,
+    .calendar-days {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: var(--space-2);
+    }
+
+    .calendar-weekdays span {
+        padding: var(--space-2) var(--space-3);
+        font-weight: var(--weight-strong);
+    }
+
+    .calendar-day {
+        min-block-size: 8rem;
+    }
+
+    .calendar-day-empty,
+    .calendar-date-number {
+        display: block;
+    }
+
+    .calendar-date-label {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .calendar-offset-0 > :first-child {
+        grid-column-start: 1;
+    }
+    .calendar-offset-1 > :first-child {
+        grid-column-start: 2;
+    }
+    .calendar-offset-2 > :first-child {
+        grid-column-start: 3;
+    }
+    .calendar-offset-3 > :first-child {
+        grid-column-start: 4;
+    }
+    .calendar-offset-4 > :first-child {
+        grid-column-start: 5;
+    }
+    .calendar-offset-5 > :first-child {
+        grid-column-start: 6;
+    }
+    .calendar-offset-6 > :first-child {
+        grid-column-start: 7;
+    }
+}

@@ -1,11 +1,13 @@
+import { URLSearchParams } from "node:url";
 import * as Area from "../models/area.js";
 import { notFound } from "../utils/errors.js";
 import { dayLabel, WEEKDAYS } from "../utils/dayLabel.js";
 import {
-    parseId, todayString, validateAreaName, validateAreaDays, validateAreaCity,
+    parseId, todayString, validateAreaName, validateAreaDays, validateAreaCity, validatePreferredDate,
 } from "../utils/validation.js";
 import { companyOf } from "../utils/company.js";
 import { rebookingContext } from "../utils/rebookingContext.js";
+import { areaCalendar, calendarMonth, calendarBounds } from "../utils/areaCalendar.js";
 
 const NAME_TAKEN = "An area with that name already exists.";
 
@@ -17,10 +19,62 @@ function areaLocation(req, id) {
     return `/staff/areas/${id}${contextFrom(req)?.query ?? ""}`;
 }
 
+function listLocation(req, month) {
+    const query = new URLSearchParams(contextFrom(req)?.query.slice(1) ?? "");
+    if (month) {
+        query.set("month", month);
+    }
+    return `/staff/areas${query.size > 0 ? `?${query}` : ""}`;
+}
+
 async function listPage(req, res, { errors = [], values = {}, status = 200 } = {}) {
     const context = contextFrom(req);
-    const areas = await Area.list(req.app.locals.db, companyOf(req), todayString(), context?.year ?? null);
-    res.status(status).render("staff/areas", { title: "Areas", areas, errors, values, rebookingContext: context });
+    const today = todayString();
+    const source = req.method === "GET" ? req.query : req.body;
+    const defaultMonth = context && context.year !== Number(today.slice(0, 4))
+        ? `${context.year}-01` : today.slice(0, 7);
+    const month = calendarMonth(source.month, defaultMonth);
+    const { start, end } = calendarBounds(month);
+    const areas = await Area.list(req.app.locals.db, companyOf(req), today, context?.year ?? null);
+    const assignments = await Area.daysInMonth(req.app.locals.db, companyOf(req), start, end);
+    const horizon = new Date(Date.parse(`${today}T00:00:00Z`) + 366 * 86400000).toISOString().slice(0, 10);
+    const minDay = context ? [today, `${context.year}-01-01`].sort().at(-1) : today;
+    const maxDay = context ? [horizon, `${context.year}-12-31`].sort()[0] : horizon;
+    res.status(status).render("staff/areas", {
+        title: "Areas", areas, errors, values, rebookingContext: context,
+        calendar: areaCalendar(month, assignments, today), minDay, maxDay,
+        calendarUrl: (selectedMonth) => {
+            return listLocation(req, selectedMonth);
+        },
+    });
+}
+
+// Both calendar layouts submit the same explicit add/remove actions, with no script dependency.
+export async function editCalendarDay(req, res) {
+    const id = parseId(req.body.areaId);
+    const area = id && await Area.find(req.app.locals.db, companyOf(req), id);
+    if (!area) {
+        throw notFound();
+    }
+    const day = typeof req.body.day === "string" ? req.body.day : "";
+    const error = validatePreferredDate(day);
+    const context = contextFrom(req);
+    const errors = error ? [error] : [];
+    if (context && !day.startsWith(`${context.year}-`)) {
+        errors.push(`Choose service days in ${context.year} for this rebooking setup.`);
+    }
+    if (!["add", "remove"].includes(req.body.operation)) {
+        errors.push("Choose whether to add or remove an assignment.");
+    }
+    if (errors.length > 0) {
+        return listPage(req, res, { errors, values: req.body, status: 400 });
+    }
+    if (req.body.operation === "add") {
+        await Area.addDays(req.app.locals.db, companyOf(req), area.id, [day]);
+    } else if (!await Area.removeDay(req.app.locals.db, companyOf(req), area.id, day)) {
+        return listPage(req, res, { errors: ["That assignment was already removed. Refresh and try again."], status: 400 });
+    }
+    res.redirect(303, listLocation(req, calendarMonth(req.body.month, day.slice(0, 7))));
 }
 
 export async function list(req, res) {
@@ -38,7 +92,7 @@ export async function create(req, res) {
         return listPage(req, res, { errors, values: { name }, status: 400 });
     }
 
-    res.redirect(303, `/staff/areas${contextFrom(req)?.query ?? ""}`);
+    res.redirect(303, listLocation(req, calendarMonth(req.body.month, null)));
 }
 
 async function loadArea(req) {
@@ -151,5 +205,5 @@ export async function setCities(req, res) {
         await Area.setCity(req.app.locals.db, companyOf(req), id, city);
     }
 
-    res.redirect(303, `/staff/areas${contextFrom(req)?.query ?? ""}`);
+    res.redirect(303, listLocation(req, calendarMonth(req.body.month, null)));
 }
