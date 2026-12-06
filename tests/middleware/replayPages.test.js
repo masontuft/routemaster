@@ -25,7 +25,7 @@ test("every listed view exists", async () => {
 test("the pages that carry a secret or a contact list are not recorded", () => {
     for (const view of [
         "staff/link-batch-result", "staff/messenger-batch-created", "reset-password", "staff-invite-setup",
-        "link/continue", "link/invalid", "error", "404",
+        "link/continue", "link/invalid", "error", "404", "request-error",
     ]) {
         assert.equal(isRecorded(view), false, view);
     }

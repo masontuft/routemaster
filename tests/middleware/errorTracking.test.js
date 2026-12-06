@@ -32,7 +32,7 @@ process.env.POSTHOG_HOST = standInUrl;
 const { posthog } = await import("../../src/posthog.js");
 const { default: createApp } = await import("../../src/app.js");
 
-test("error tracking receives server errors and not the client errors the app has a page for", async (t) => {
+test("error tracking receives server errors and a 413, and no other expected client error", async (t) => {
     assert.strictEqual(posthog.host, standInUrl);
     t.mock.method(console, "error", () => {});
     t.after(() => {
@@ -56,8 +56,16 @@ test("error tracking receives server errors and not the client errors the app ha
     // The first request uses up the limit of one.
     assert.strictEqual((await request(app).get("/reset-password/some-token")).status, 400);
     assert.strictEqual((await request(app).get("/reset-password/some-token")).status, 429);
-    // A badly encoded path is a client mistake, but the app answers it as a server error, so it is still tracked.
-    assert.strictEqual((await request(app).get("/l/%E0%A4%A")).status, 500);
+    // The error's message would repeat the token in this path.
+    assert.strictEqual((await request(app).get("/l/secretToken%")).status, 400);
+    assert.strictEqual((await request(app).get("/css/main.css").set("If-Match", "\"nope\"")).status, 412);
+    assert.strictEqual((await request(app).get("/css/main.css").set("Range", "bytes=99999999-")).status, 416);
+    const form = "application/x-www-form-urlencoded";
+    const charset = await request(app).post("/login").set("Content-Type", `${form}; charset=koi8-r`).send("a=1");
+    assert.strictEqual(charset.status, 415);
+    // The one client error still tracked: our own limits cause it.
+    const tooMany = await request(app).post("/login").set("Content-Type", form).send("a=1&".repeat(5001));
+    assert.strictEqual(tooMany.status, 413);
     assert.strictEqual((await request(app).get("/services")).status, 500);
 
     // Waits for the captures still being built, then sends them.
@@ -70,7 +78,7 @@ test("error tracking receives server errors and not the client errors the app ha
         return event.properties.$exception_list[0].value;
     });
 
-    assert.deepStrictEqual(messages.sort(), ["Failed to decode param '%E0%A4%A'", "database is down"]);
+    assert.deepStrictEqual(messages.sort(), ["database is down", "too many parameters"]);
 
     const serverError = exceptions.find((event) => {
         return event.properties.$exception_list[0].value === "database is down";
