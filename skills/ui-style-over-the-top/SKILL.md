@@ -43,7 +43,7 @@ The shared performance warning is two font families and four files. This style's
 
 ## Components and shape
 
-- `error`: Radius is **0** (hard corners) or **full pill**. In-between radii are out.
+- `error`: Use the shared squircle treatment and component-size radius tokens from `ui-design-foundations`. This supersedes the former hard-corners-or-full-pill rule; thick borders and hard shadows still provide this style's emphasis.
 - `error`: Borders are 2–4 px solid ink. Shadows are **hard offsets with no blur** (`4px 4px 0 ink`, 8 px on hero cards). NN/g describes "a black drop shadow offset by 4px" ([NN/g](https://www.nngroup.com/articles/neobrutalism/)).
 - `error`: State changes stay obvious without gradients. On press, the button shifts by the shadow offset and the shadow drops to 0. Hover adds an underline or a color shift. Focus is a 3 px ring offset outside the border, using `--color-focus`. When the fill is already `--color-brand`, the ring uses `--color-text` so it differs from the fill.
 - `error`: On React Native, a hard offset is `boxShadow` on the New Architecture, using the build-time hex of `--color-text`, or an absolutely positioned view painted with `--color-text` behind the element.
@@ -98,7 +98,7 @@ The shared performance warning is two font families and four files. This style's
     --text-display: clamp(3rem, 8vw + 1rem, 10rem);
     --leading-body: 1.5; --leading-display: 0.9;
 
-    --radius: 0; --radius-pill: 999px;
+    /* Corner shape and radius tokens come from ui-design-foundations. */
     --border: 3px solid var(--color-ink);
     --shadow-hard: 4px 4px 0 var(--color-ink);
     --shadow-hard-lg: 8px 8px 0 var(--color-ink);
@@ -112,7 +112,7 @@ The shared performance warning is two font families and four files. This style's
 
 .btn {
     background: var(--color-brand); color: var(--color-on-brand);
-    border: var(--border); border-radius: var(--radius); box-shadow: var(--shadow-hard);
+    border: var(--border); border-radius: var(--radius-control); box-shadow: var(--shadow-hard);
     transition: transform var(--dur-pop) var(--ease-pop), box-shadow var(--dur-pop) var(--ease-pop);
 }
 .btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--color-ink); }

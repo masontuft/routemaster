@@ -6,6 +6,15 @@
     box-sizing: border-box;
 }
 
+/* Progressive enhancement: border-radius remains the fallback on older engines. */
+@supports (corner-shape: squircle) {
+    *,
+    *::before,
+    *::after {
+        corner-shape: var(--corner-shape);
+    }
+}
+
 html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;

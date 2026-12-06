@@ -7,7 +7,7 @@
     min-block-size: var(--target-min);
     padding: var(--space-2) var(--space-5);
     border: var(--border-width) solid var(--color-brand);
-    border-radius: 999px;
+    border-radius: var(--radius-control);
     background: var(--color-brand);
     color: var(--color-on-brand);
     font-weight: var(--weight-strong);
@@ -79,7 +79,7 @@ body.marketing .lead {
     inline-size: 6rem;
     block-size: 0.5rem;
     margin-block-start: var(--space-7);
-    border-radius: 999px;
+    border-radius: var(--radius-detail);
     background: linear-gradient(90deg, var(--color-brand), var(--color-accent));
 }
 
@@ -98,7 +98,7 @@ body.marketing .lead {
 .bento > li {
     background: var(--color-surface);
     border: var(--border-width) solid var(--color-border);
-    border-radius: 20px;
+    border-radius: var(--radius-sheet);
     padding: var(--space-6);
     margin: 0;
 }
@@ -157,7 +157,7 @@ body.marketing .lead {
     }
 }
 
-/* Over the top: hard corners, thick ink border, hard offset shadow, pink fill, heavy type */
+/* Over the top: squircle corners, thick ink border, hard offset shadow, pink fill, heavy type */
 .shout {
     max-inline-size: 40rem;
     margin: var(--space-7) auto;
@@ -165,7 +165,7 @@ body.marketing .lead {
     background: var(--color-accent);
     color: var(--color-on-accent);
     border: 3px solid var(--color-text);
-    border-radius: 0;
+    border-radius: var(--radius-sheet);
     box-shadow: 8px 8px 0 var(--color-text);
 }
 

@@ -430,13 +430,6 @@ article p:last-child {
     }
 }
 
-/* Mason requested a bubblier calendar: local shape tokens override the conservative radii here only. */
-.area-calendar {
-    --calendar-radius: 1rem;
-    --calendar-radius-small: 0.75rem;
-    --calendar-radius-pill: 99rem;
-}
-
 /* One chronological list becomes a month grid when there is room for seven columns. */
 .areas-section {
     margin-block-end: var(--space-6);
@@ -481,7 +474,7 @@ article p:last-child {
     margin: 0;
     padding: var(--space-2);
     border: var(--border-width) solid var(--color-border);
-    border-radius: var(--calendar-radius);
+    border-radius: var(--radius-card);
     background: var(--color-surface);
     min-inline-size: 0;
 }
@@ -493,14 +486,14 @@ article p:last-child {
     max-inline-size: 100%;
     justify-content: center;
     padding: var(--space-2) var(--space-3);
-    border-radius: var(--calendar-radius-pill);
+    border-radius: var(--radius-control);
     background: var(--color-bg);
     font-weight: var(--weight-strong);
 }
 
 .area-calendar .workflow-actions a,
 .calendar-assignments button {
-    border-radius: var(--calendar-radius-pill);
+    border-radius: var(--radius-control);
 }
 
 .calendar-date,
@@ -525,7 +518,7 @@ article p:last-child {
 
 .calendar-assignments > li {
     border: var(--border-width) solid var(--color-border);
-    border-radius: var(--calendar-radius-small);
+    border-radius: var(--radius-control);
     background: var(--color-bg);
     padding: var(--space-2);
     margin-block-start: var(--space-2);

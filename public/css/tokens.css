@@ -1,4 +1,4 @@
-/* Tokens. Palette: enterprise, from ui-design-foundations. Spacing, type, shape and motion: ui-style-conservative.
+/* Tokens. Palette and corner shape: ui-design-foundations (enterprise). Spacing, type and motion: ui-style-conservative.
    Components read the semantic names only. Dark values follow the system setting. */
 
 :root {
@@ -37,8 +37,11 @@
     --form-width: 36rem;
 
     /* Shape and depth */
-    --radius-control: 4px;
-    --radius-card: 6px;
+    --corner-shape: squircle;
+    --radius-control: 0.75rem;
+    --radius-card: 1rem;
+    --radius-sheet: 1.5rem;
+    --radius-detail: 0.25rem;
     --border-width: 1px;
     --focus-ring: 2px solid var(--color-focus);
     --focus-offset: 2px;

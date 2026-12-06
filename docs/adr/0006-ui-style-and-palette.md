@@ -41,6 +41,12 @@ The UI style rules live in the skills: `ui-design-foundations` and the three `ui
 - Built (segments 8a and 8b): the base, the futuristic marketing pages (home, services, contact) and the over-the-top 404 and error pages. The 403 and 429 pages stay conservative. Fonts are the system stack only, so no font files or external requests; the loud pages use "Arial Black" or Impact when installed.
 - Not built: the About page, which waits for copy from Mason ([#24](https://github.com/masontuft/routemaster/issues/24)).
 
+## Design amendment, 2026-12-05
+
+Mason selected Apple-inspired squircle corners throughout the UI, including the Areas calendar, staff controls, marketing pages, and error panels. This replaces the earlier style-specific hard, rounded, and capsule corner choices; it does not change the selected styles or palette. The shared definition, component-size tokens, native guidance, and browser fallback live in `skills/ui-design-foundations/SKILL.md`; the other four UI skills point to that definition.
+
+The implementation uses continuous CSS squircle corners where supported and ordinary rounded corners as the compatibility fallback. It preserves focus visibility and touch targets. The fallback is part of the design plan, so the website does not depend on a particular browser engine.
+
 ## References
 
 - `skills/ui-design-foundations/SKILL.md`
