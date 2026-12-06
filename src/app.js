@@ -158,7 +158,8 @@ export default function createApp({
     app.use("/w/:slug", companyRoutes(limit));
     app.use(notFound);
     if (posthog) {
-        // The helper has no option to skip errors, so take its middleware and run it only for the ones to track.
+        // posthog-node 6.0.6 has no skip option: take the one middleware its helper passes to `use`, and run it
+        // only for errors to track. Check this still holds when upgrading the SDK.
         let captureError;
         setupExpressErrorHandler(posthog, {
             use: (middleware) => {
