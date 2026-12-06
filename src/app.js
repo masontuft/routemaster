@@ -32,7 +32,7 @@ import publicContext from "./middleware/publicContext.js";
 import companyRoutes from "./routes/company.js";
 import accountRoutes from "./routes/account.js";
 import notFound from "./middleware/notFound.js";
-import errorHandler from "./middleware/errorHandler.js";
+import errorHandler, { isClientPageError } from "./middleware/errorHandler.js";
 import { isProduction } from "./utils/env.js";
 import { fetchPublicGoogleSheet } from "./import/googleSheet.js";
 import { createGeocoder } from "./geocoding/geocoder.js";
@@ -158,7 +158,20 @@ export default function createApp({
     app.use("/w/:slug", companyRoutes(limit));
     app.use(notFound);
     if (posthog) {
-        setupExpressErrorHandler(posthog, app);
+        // The helper has no option to skip errors, so take its middleware and run it only for the ones to track.
+        let captureError;
+        setupExpressErrorHandler(posthog, {
+            use: (middleware) => {
+                captureError = middleware;
+            },
+        });
+        app.use((error, req, res, next) => {
+            if (isClientPageError(error)) {
+                return next(error);
+            }
+
+            return captureError(error, req, res, next);
+        });
     }
     app.use(errorHandler);
 
