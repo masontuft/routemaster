@@ -91,6 +91,13 @@ test("a Messenger API server error is sent to PostHog once, with the token maske
         413, { error: "bad_request" },
     );
 
+    // An error raised ahead of this router passes it by: Express skips a router while an error is pending. So a web
+    // error keeps its HTML page, and the web rules decide whether it is sent.
+    const page = await request(app).get("/css/base.css").set("If-Match", '"stale"');
+
+    assert.strictEqual(page.status, 412);
+    assert.match(page.headers["content-type"], /text\/html/);
+
     const limited = brokenApp({ apiRateLimitMax: 1 });
 
     // The first request uses up the limit of one.
