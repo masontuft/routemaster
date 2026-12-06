@@ -32,7 +32,7 @@ import publicContext from "./middleware/publicContext.js";
 import companyRoutes from "./routes/company.js";
 import accountRoutes from "./routes/account.js";
 import notFound from "./middleware/notFound.js";
-import errorHandler, { isClientPageError } from "./middleware/errorHandler.js";
+import errorHandler, { isExpectedClientError } from "./middleware/errorHandler.js";
 import { isProduction } from "./utils/env.js";
 import { fetchPublicGoogleSheet } from "./import/googleSheet.js";
 import { createGeocoder } from "./geocoding/geocoder.js";
@@ -167,7 +167,7 @@ export default function createApp({
             },
         });
         app.use((error, req, res, next) => {
-            if (isClientPageError(error)) {
+            if (isExpectedClientError(error)) {
                 return next(error);
             }
 
