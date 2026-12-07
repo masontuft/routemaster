@@ -5,20 +5,26 @@ Low-fidelity wireframes of the main screens, drawn from the EJS views in `src/vi
 ## Screen Flow
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Public
-    Home["Home /"] --> Sched["Schedule /schedule"] --> Date["Choose a Date"] --> Thanks["Request Received"]
+    direction LR
+    Home["Home"] --> Sched["Schedule"] --> Date["Choose a Date"] --> Thanks["Request Received"]
+  end
+  subgraph Staff1["Staff: reach out"]
+    direction LR
+    Import["Import (owner)"] --> Areas["Areas & Days"] --> Rebook["Rebooking"] --> Msg["Messenger Batch"]
   end
   subgraph Customer
-    Link["Personal link /l/:token"] --> Mine["My Requests /requests"] --> Detail["Request Detail"]
+    direction LR
+    Link["Personal Link"] --> Mine["My Requests"] --> Detail["Request Detail"]
   end
-  subgraph Staff["Staff (owner and dispatcher)"]
-    Import["Import (owner)"] --> Areas["Areas & Days"] --> Rebook["Rebooking"] --> Msg["Messenger Batch"]
-    Msg --> Requests["Requests"] --> Board["Day Board"] --> Routes["Route Builder"]
+  subgraph Staff2["Staff: plan the day"]
+    direction LR
+    Requests["Requests"] --> Board["Day Board"] --> Routes["Route Builder"]
   end
-  Msg -. text with link .-> Link
-  Thanks -. new request .-> Requests
-  Detail -. new or confirmed request .-> Requests
+  Public -- new request --> Staff2
+  Staff1 -- text with link --> Customer
+  Customer -- picked day --> Staff2
 ```
 
 ## Public and Customer Screens
