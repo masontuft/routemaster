@@ -8,7 +8,8 @@ Built in this repo: the Express server, authentication and sessions (including `
 
 | Area | Decision | ADR |
 | --- | --- | --- |
-| App type and repo shape | One server-side rendered web app in one repo: a customer-facing site plus staff dashboards for a single company | [0001](docs/adr/0001-app-type-and-repo-shape.md) |
+| App type and repo shape | One server-side rendered web app in one repo: a customer-facing site plus staff dashboards. ADR 0001 chose a single company; ADR 0018 (below) amends that | [0001](docs/adr/0001-app-type-and-repo-shape.md) |
+| Company data (proposed) | Several companies share one app and database, separated by `company_id` ([overview](docs/architecture/company-workspaces.md)) | [0018](docs/adr/0018-companies-and-company-scoped-data.md) |
 | Stack | Plain JavaScript as ES modules, Node.js 24, Express, EJS | [0002](docs/adr/0002-language-runtime-and-view-engine.md) |
 | Package manager | pnpm | [0003](docs/adr/0003-package-manager-pnpm.md) |
 | App pattern | Strict MVC: `models/`, `controllers/`, `views/`, with thin `routes/` and `middleware/` | [0004](docs/adr/0004-mvc-app-pattern.md) |

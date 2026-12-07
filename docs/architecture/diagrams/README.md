@@ -3,6 +3,7 @@
 Diagrams live as Mermaid blocks in sibling docs, so they stay in git and GitHub renders them:
 
 - [System context and components](../system-overview.md)
+- [Company workspaces](../company-workspaces.md)
 - [Data flow](../data-flow.md)
 - [Customer lifecycle](../../process/customer-lifecycle.md)
 - [Screen flow and wireframes](../../wireframes/README.md)

@@ -26,6 +26,7 @@ Routemaster is a server-rendered web app for service companies. It takes a custo
 | Document | What It Covers |
 | --- | --- |
 | [System Overview](architecture/system-overview.md) | People, outside services and components |
+| [Company Workspaces](architecture/company-workspaces.md) | How several companies share one app, and the limits at scale |
 | [Data Flow](architecture/data-flow.md) | How a season, a request and an import move through the app |
 | [Deployment](architecture/deployment.md) | Hosting on Render and Supabase |
 | [Database ERD](architecture/database-erd.md) | Entity relationship diagram made from the migrations |
