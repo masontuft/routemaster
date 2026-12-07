@@ -1,3 +1,9 @@
 # API
 
-Routemaster has no general JSON API. It is a server-rendered app, so its routes return HTML pages and redirects, except two token-authenticated JSON routes for Sprinkler Messenger. See [endpoints.md](endpoints.md).
+Routemaster is a server-rendered app, so almost every route returns an HTML page or a redirect. There is no general JSON API.
+
+| Surface | Authentication | Reference |
+| --- | --- | --- |
+| Browser pages | Session cookie and role; every POST needs a CSRF token | [Endpoints](endpoints.md) |
+| Messenger API (two JSON routes) | Batch token in the path | [Messenger API](endpoints.md#messenger-api), [spec](../integrations/sprinkler-messenger.md) |
+| Health check | None | `GET /health` |

@@ -104,6 +104,24 @@ A visitor is redirected to `/login`. A dispatcher or customer gets a 403. Every 
 
 `GET /staff` also shows requests received, completed this month, and the value of scheduled jobs when the viewer is an owner.
 
+## Accounts, Invitations and Company Pages
+
+| Method | Path | Role | Fields | What it does |
+| --- | --- | --- | --- | --- |
+| GET, POST | `/forgot-password` | public | `email` | Emails a reset link when the address has a password login and email is configured. POST is rate limited |
+| GET, POST | `/reset-password/:token` | public, rate limited | new password and confirmation | Set a new password from a signed link that expires after 30 minutes |
+| GET, POST | `/staff-invite/:token` | public, rate limited | new password and confirmation | An invited staff member sets a password |
+| GET, POST | `/account/password` | signed in | `current` and the new password | Change your password and end your other sessions |
+| GET, POST | `/account/email` | signed in | `current`, new email and confirmation | Change your login email |
+| GET, POST | `/admin/users/invite` | owner | `email`, `role` | Create a staff login and email its invitation |
+| POST | `/admin/users/:id/invite` | owner | | Send a pending invitation again |
+| POST | `/admin/users/:id/email` | owner | `email` | Change another user's login email |
+| GET | `/admin/audit` | owner | | Recent email, password, role and new-login changes |
+| POST | `/staff/areas/calendar/days` | owner, dispatcher | `areaId`, `day`, `operation` (`add` or `remove`), `month` | Add or remove one area day from the calendar |
+| POST | `/staff/messenger-batches/from-link-batch` | owner, dispatcher, rate limited | `linkBatchId`, `template` | Stage a Messenger batch from a link batch |
+| POST | `/staff/messenger-batches/:id/stage-again` | owner, dispatcher, rate limited | `confirmUnreported` when some results are missing | New batch for the customers not marked sent |
+| various | `/w/:slug/...` | public | | One company's home, services, reviews, sign-in, registration, scheduling and contact pages |
+
 ## Reviews and contact
 
 | Method | Path | Role | Fields | What it does |

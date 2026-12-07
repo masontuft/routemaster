@@ -2,7 +2,7 @@
 
 Web app for service companies that builds daily routes and pairs well with Sprinkler Messenger. It is Mason's CSE 340 final project (Option A, design your own).
 
-**Status:** in development. The Express app, authentication, customer service requests, the staff dashboard, owner admin, reviews, contact, moderation, and `pnpm dev` watch/reload are in place. `pnpm start`, `pnpm lint`, and `pnpm test` run. Spreadsheet upload and export are not done. Staff can book a day's requests on the day board and build an ordered, timed route for the day.
+**Status:** in development. The path from spreadsheet import to a timed daily route is built, with customer self-scheduling, rebooking and the Sprinkler Messenger handoff. `.xlsx` upload, export and payments are not built. See the [project summary](docs/handoff/project-summary.md).
 
 ## Stack
 
@@ -10,7 +10,7 @@ Plain JavaScript as ES modules, Node 24, Express, EJS, PostgreSQL through `pg` a
 
 ## Architecture summary
 
-One server-rendered Express app using MVC (`models/`, `controllers/`, `views/`, with thin `routes/` and `middleware/`). Customers submit and track service requests. Owners and dispatchers work the queue, match Needs Review requests, and manage links. The owner manages users, roles, and the service catalog. Staff book a day's requests on the day board and build a timed route for the day. Spreadsheet upload and export are not built.
+One server-rendered Express app using MVC (`models/`, `controllers/`, `views/`, with thin `routes/` and `middleware/`). Customers submit and track service requests. Owners and dispatchers work the queue, match Needs Review requests, and manage links. The owner manages users, roles, and the service catalog. Staff book a day's requests on the day board and build a timed route for the day. The owner imports customers from a Google Sheet. See the [system overview](docs/architecture/system-overview.md).
 
 ## Roles
 

@@ -1,8 +1,18 @@
 # Deployment
 
-Planned per [ADR 0010](../adr/0010-deployment-and-trust-boundary.md). Mason reported on 2026-11-02 that Supabase is set up, `pnpm migrate` has been run, and the Render web service is deployed. `/health` responds through the Supabase session pooler. No URL or service name is recorded here.
+Decided in [ADR 0010](../adr/0010-deployment-and-trust-boundary.md). Mason reported on 2026-11-02 that Supabase is set up, `pnpm migrate` has been run, and the Render web service is deployed. `/health` responds through the Supabase session pooler. No URL or service name is recorded here.
 
-| Item | Plan | Verified |
+```mermaid
+flowchart LR
+  PR[Pull request] --> CI[GitHub Actions: lint, test, boot check]
+  CI --> Main[Merge to main]
+  Main --> Render[Render: install, migrate, start]
+  Render --> DB[(Supabase PostgreSQL)]
+```
+
+The diagram shows the intended path. Whether Render deploys automatically on a merge has not been verified.
+
+| Item | Setting | Verified |
 | --- | --- | --- |
 | Deployable | One Render web service | Yes. Mason reported on 2026-11-02 that it is deployed and `/health` responds |
 | Runtime | Node 24 from `.node-version` | CI installs that file. The Render runtime version was not reported |
