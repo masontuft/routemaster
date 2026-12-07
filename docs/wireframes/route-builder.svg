@@ -49,7 +49,7 @@
 <text x="432.6666666666667" y="383" font-size="12" fill="#5d6678" text-anchor="start">#</text>
 <rect x="618.0" y="362" width="107.2" height="32" rx="14" fill="#ff8fc4" stroke="#ff8fc4"/>
 <text x="671.6" y="383" font-size="12.5" fill="#1b2333" text-anchor="middle" font-weight="700">Build Route</text>
-<text x="32" y="426" font-size="16" fill="#14285a" text-anchor="start" font-weight="700">Route for this Day</text>
+<text x="32" y="426" font-size="16" fill="#14285a" text-anchor="start" font-weight="700">Route for This Day</text>
 <text x="32" y="450" font-size="13" fill="#1b2333" text-anchor="start"># stops, # miles, about # minutes driving, done around hh:mm.</text>
 <rect x="32" y="462" width="736" height="112" rx="10" fill="#fff" stroke="#b9c0cd"/>
 <rect x="32" y="462" width="736" height="28" rx="10" fill="#eef0f5" stroke="#b9c0cd"/>
@@ -81,7 +81,7 @@
 <text x="659.7894736842105" y="564" font-size="11.5" fill="#1b2333" text-anchor="start">Scheduled</text>
 <line x1="32" y1="546" x2="768" y2="546" stroke="#b9c0cd"/>
 <text x="32" y="604" font-size="16" fill="#14285a" text-anchor="start" font-weight="700">Map Links</text>
-<text x="32" y="632" font-size="13" fill="#14285a" text-anchor="start">Part 1: stops start to 3</text>
+<text x="32" y="632" font-size="13" fill="#14285a" text-anchor="start">Part 1: Stops Start to 3</text>
 <line x1="32" y1="635" x2="185.60000000000002" y2="635" stroke="#14285a"/></g>
 <rect x="0.5" y="0.5" width="799" height="663" rx="14" fill="none" stroke="#b9c0cd"/>
 </svg>

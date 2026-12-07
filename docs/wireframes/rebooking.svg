@@ -37,7 +37,7 @@
 <rect x="496" y="166" width="128.8" height="32" rx="14" fill="#ff8fc4" stroke="#ff8fc4"/>
 <text x="560.4" y="187" font-size="12.5" fill="#1b2333" text-anchor="middle" font-weight="700">Show Customers</text>
 <text x="32" y="230" font-size="16" fill="#14285a" text-anchor="start" font-weight="700">1. Set Up Service Days</text>
-<text x="32" y="254" font-size="13" fill="#5d6678" text-anchor="start">North: # upcoming service days</text>
+<text x="32" y="254" font-size="13" fill="#5d6678" text-anchor="start">North: # Upcoming Service Days</text>
 <text x="32" y="284" font-size="16" fill="#14285a" text-anchor="start" font-weight="700">2. Choose Customers</text>
 <text x="32" y="308" font-size="13" fill="#5d6678" text-anchor="start"># not yet booked, # declined, # never served, # already booked</text>
 <rect x="32" y="320" width="736" height="84" rx="10" fill="#fff" stroke="#b9c0cd"/>
