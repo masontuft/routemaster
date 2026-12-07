@@ -116,7 +116,7 @@ A visitor is redirected to `/login`. A dispatcher or customer gets a 403. Every 
 | GET, POST | `/admin/users/invite` | owner | `email`, `role` | Create a staff login and email its invitation |
 | POST | `/admin/users/:id/invite` | owner | | Send a pending invitation again |
 | POST | `/admin/users/:id/email` | owner | `email` | Change another user's login email |
-| GET | `/admin/audit` | owner | | Recent email, password, role and new-login changes |
+| GET | `/admin/audit` | owner | | Recent email, password and role changes, and accounts created |
 | POST | `/staff/areas/calendar/days` | owner, dispatcher | `areaId`, `day`, `operation` (`add` or `remove`), `month` | Add or remove one area day from the calendar |
 | POST | `/staff/messenger-batches/from-link-batch` | owner, dispatcher, rate limited | `linkBatchId`, `template` | Stage a Messenger batch from a link batch |
 | POST | `/staff/messenger-batches/:id/stage-again` | owner, dispatcher, rate limited | `confirmUnreported` when some results are missing | New batch for the customers not marked sent |

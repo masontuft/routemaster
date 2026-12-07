@@ -27,13 +27,13 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  Req[Request] --> Routes[routes/]
-  Routes --> MW[middleware/ session, CSRF, roles]
-  MW --> Ctl[controllers/]
-  Ctl --> Mod[models/ SQL via pg]
+  Req[Request] --> Routes["routes/"]
+  Routes --> MW["middleware/ session, CSRF, roles"]
+  MW --> Ctl["controllers/"]
+  Ctl --> Mod["models/ SQL via pg"]
   Mod --> DB[(PostgreSQL)]
-  Ctl --> Views[views/ EJS]
-  Ctl --> Svc[import/, routing/, geocoding/, email/]
+  Ctl --> Views["views/ EJS"]
+  Ctl --> Svc["import/, routing/, geocoding/, email/"]
   MW -. errors .-> Err[global error handler]
 ```
 
