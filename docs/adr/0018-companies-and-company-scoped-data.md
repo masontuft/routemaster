@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. Mason chose this design on 2026-11-18. Only the first step is built (migration 028, which adds the `companies` table and the `company_id` columns). It stays Proposed until the models, the public pages and the isolation tests are built and Mason has looked at them. It changes the "single company" decision in [ADR 0001](0001-app-type-and-repo-shape.md). It does not change [ADR 0007](0007-persistence-postgres-on-supabase.md) or [ADR 0010](0010-deployment-and-trust-boundary.md): there is still one database and one Render service.
+Proposed. Mason chose this design on 2026-11-18. The `companies` table, the scoped models, the `/w/<slug>` public pages and the isolation tests are built (migrations 028 to 033; see [Company Workspaces](../architecture/company-workspaces.md)). It stays Proposed until Mason has looked at them. It changes the "single company" decision in [ADR 0001](0001-app-type-and-repo-shape.md). It does not change [ADR 0007](0007-persistence-postgres-on-supabase.md) or [ADR 0010](0010-deployment-and-trust-boundary.md): there is still one database and one Render service.
 
 ## Date
 
@@ -24,7 +24,7 @@ The roadmap listed three ways to keep data apart as open: a tenant column on sha
 
 ## Decision
 
-- **A `companies` table** with `id`, `name`, `slug` and `created_at`. The slug is lower-case words joined by hyphens, at most 40 characters, and unique. It will be part of a company's public address later (`/w/<slug>/schedule`). Nothing reads it yet.
+- **A `companies` table** with `id`, `name`, `slug` and `created_at`. The slug is lower-case words joined by hyphens, at most 40 characters, and unique. It is part of a company's public address (`/w/<slug>/schedule`).
 - **A `company_id` column on the tables that hold one company's data:** `users`, `customers`, `leads`, `subdivisions`, `service_requests`, `routes`, `import_batches`, `import_mappings`, `link_batches`, `messenger_batches`, `contact_messages` and `app_settings`. The foreign key is `ON DELETE RESTRICT`, so a company that still has data cannot be deleted by mistake.
 - **Child tables have no column of their own.** `properties`, `access_links`, `area_days`, `route_stops`, `reviews`, `status_history` and `messenger_batch_recipients` belong to a parent that has one, and are reached through it.
 - **Shared by every company:** `roles` and `request_statuses`. `service_types` was shared too, until migration 029 gave each company its own catalog, because the owner edits its names and prices.

@@ -17,7 +17,7 @@ The full process is in [customer lifecycle](../process/customer-lifecycle.md), a
 
 ## Also Built
 
-Owner, dispatcher and customer roles; password reset and staff invitations by email; reviews and contact messages with moderation; separate data and public pages for each company; an audit log of account changes; analytics and error tracking with PostHog.
+Owner, dispatcher and customer roles; password reset and staff invitations by email; reviews and contact messages with moderation; separate data and public pages for each company ([company workspaces](../architecture/company-workspaces.md)); an audit log of account changes; analytics and error tracking with PostHog.
 
 ## How It Is Built
 

@@ -19,7 +19,7 @@ flowchart LR
 ```
 
 - **People:** customers book and track service and leave reviews. Dispatchers work requests, plan days and build routes. The owner also imports spreadsheets, manages users and services, and changes settings.
-- **Data store:** PostgreSQL through `DATABASE_URL`, including sessions. Each company's rows are kept apart ([ADR 0018](../adr/0018-companies-and-company-scoped-data.md)).
+- **Data store:** PostgreSQL through `DATABASE_URL`, including sessions. Each company's rows are kept apart (see [Company Workspaces](company-workspaces.md)).
 - **Outside services:** the Google Sheet import reads a public link; map lookups send addresses only; Resend sends password-reset and staff-invitation email; PostHog receives scrubbed events and masked recordings when configured ([ADR 0019](../adr/0019-product-analytics-and-error-tracking-posthog.md)).
 - **Trust boundaries:** each arrow leaving the app is one. See the [threat model](../security/threat-model.md).
 
