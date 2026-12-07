@@ -96,6 +96,19 @@ export default function createApp({
     app.locals.devReloadBootId = devReloadBootId ?? Date.now().toString();
     app.locals.replay = replay;
 
+    // posthog-node 6.0.6 has no skip option: take the one middleware its helper passes to `use`. Check this still holds
+    // when upgrading the SDK. The Messenger router runs it for its own 500s; the app runs it below, minus the client
+    // errors it has a page for.
+    let captureError = null;
+
+    if (posthog) {
+        setupExpressErrorHandler(posthog, {
+            use: (middleware) => {
+                captureError = middleware;
+            },
+        });
+    }
+
     app.disable("x-powered-by");
     app.use(securityHeaders);
     app.use(replayPages);
@@ -107,7 +120,7 @@ export default function createApp({
     });
     // The Messenger API has no cookie or CSRF token, so it comes before both. It has its own, larger limit: one batch
     // is a fetch and a few result uploads, and a retry loop on a bad signal should not lock the dispatcher out.
-    app.use(messengerApiRoutes(rateLimit({ windowMs: 15 * 60 * 1000, max: apiRateLimitMax })));
+    app.use(messengerApiRoutes(rateLimit({ windowMs: 15 * 60 * 1000, max: apiRateLimitMax }), captureError));
     app.use(sessionMiddleware({ secret: sessionSecret, store: app.locals.sessionStore }));
     if (posthog) {
         setupExpressRequestContext(posthog, app);
@@ -157,15 +170,7 @@ export default function createApp({
     app.use(contactRoutes(limit));
     app.use("/w/:slug", companyRoutes(limit));
     app.use(notFound);
-    if (posthog) {
-        // posthog-node 6.0.6 has no skip option: take the one middleware its helper passes to `use`, and run it
-        // only for errors to track. Check this still holds when upgrading the SDK.
-        let captureError;
-        setupExpressErrorHandler(posthog, {
-            use: (middleware) => {
-                captureError = middleware;
-            },
-        });
+    if (captureError) {
         app.use((error, req, res, next) => {
             if (isExpectedClientError(error)) {
                 return next(error);
