@@ -1,16 +1,17 @@
 # Threat Model
 
-Lightweight STRIDE. A mitigation marked built is in the current code. Render deployment, the spreadsheet import route, and daily route assignment are not built. The fetch and parse modules are in `src/import/`.
+Lightweight STRIDE. A mitigation marked built is in the current code. `.xlsx` upload is the one import path that is not built.
 
-Assets: customer personal data, password hashes, sessions, reviews, contact messages, the database. Entry points that exist: forms, login, magic links, and the generic `/schedule` link. The import link and file upload are not routed. The download and parse functions exist and are not wired to a request.
+Assets: customer personal data, password hashes, sessions, reviews, contact messages, the database. Entry points: browser forms, login, magic links, password-reset and staff-invitation links, the generic `/schedule` page, the owner's sheet link and the Messenger API.
 
-The diagram is the deploy. Mason reported on 2026-11-02 that the Render service is deployed and `/health` responds through the Supabase session pooler.
+The diagram shows the main trust boundaries. Outside services are listed in the [system overview](../architecture/system-overview.md).
 
 ```mermaid
 flowchart LR
   U[Untrusted browser] -- TLS --> A[Render app]
   A -- TLS --> D[(Supabase)]
-  U -. owner-supplied link or file .-> A
+  U -. owner-supplied sheet link .-> A
+  M[Messenger app] -- batch token --> A
 ```
 
 | Threat | Example | Mitigation |
@@ -23,11 +24,11 @@ flowchart LR
 | Elevation of privilege | Customer reaches an owner route | Built: `requireRole` on `/admin`, `/staff`, `/requests`, and `/properties`, with tests for denied cases |
 | SSRF | Import link pointing at an internal host | Built in `src/import/googleSheet.js`: the pasted link cannot choose the host, and redirects off Google's export path are refused. Tested with a mocked network. The owner-only `POST /admin/import` calls it ([#33](https://github.com/masontuft/routemaster/issues/33)). |
 
-Residual risk that is still open: the rate limit is per process, spam control on reviews, contact, and the generic link is planned and not built ([roadmap](../product/roadmap.md#spam-control), [#36](https://github.com/masontuft/routemaster/issues/36)), magic and invitation links are bearer tokens until used or expired, and the test-database guard does not resolve DNS (it treats `localhost`, `127.0.0.1`, and `::1` as the same server and compares every other host as written). A pending owner invitation does not count as an active owner for the last-owner rule until that person sets a password.
+Residual risk that is still open: the rate limit is per process, the hidden honeypot on reviews, contact and the generic link stops only bots that fill it, and no CAPTCHA is configured ([roadmap](../product/roadmap.md#spam-control)), magic and invitation links are bearer tokens until used or expired, and the test-database guard does not resolve DNS (it treats `localhost`, `127.0.0.1`, and `::1` as the same server and compares every other host as written). A pending owner invitation does not count as an active owner for the last-owner rule until that person sets a password.
 
 ## Deleting customers
 
-Deleting customers is the first destructive owner action, so it has its own checks. Every delete route requires the owner role, and the single-customer delete checks the role in its controller, not only in the view. Every delete is a POST behind CSRF. A confirmation page lists what will go, and a bulk delete carries those counts back and is refused if they changed, with a table lock held so nothing is added between the count and the delete. Deleting every customer also needs a typed phrase. The residual risks are a compromised owner session, which can delete everything with no undo, and no audit trail of who deleted what. This repo does not record whether the Supabase project has a backup to restore from, so treat a delete as final. The lead a customer was made from, and the unmatched requests still pointing at it, are deleted with them and counted on the confirmation page ([ADR 0017](../adr/0017-leads-for-unmatched-visitors.md)). The details of a visitor who never became a customer are not customer data and stay.
+Deleting customers is the first destructive owner action, so it has its own checks. Every delete route requires the owner role, and the single-customer delete checks the role in its controller, not only in the view. Every delete is a POST behind CSRF. A confirmation page lists what will go, and a bulk delete carries those counts back and is refused if they changed, with a table lock held so nothing is added between the count and the delete. Deleting every customer also needs a typed phrase. The residual risks are a compromised owner session, which can delete everything with no undo, and no audit trail of who deleted what (the audit log covers login changes only). This repo does not record whether the Supabase project has a backup to restore from, so treat a delete as final. The lead a customer was made from, and the unmatched requests still pointing at it, are deleted with them and counted on the confirmation page ([ADR 0017](../adr/0017-leads-for-unmatched-visitors.md)). The details of a visitor who never became a customer are not customer data and stay.
 
 ## Bulk scheduling links
 

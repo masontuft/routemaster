@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="562" viewBox="0 0 800 562" role="img" aria-label="Import preview wireframe" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<clipPath id="frame"><rect width="800" height="562" rx="14"/></clipPath>
+<g clip-path="url(#frame)"><rect width="800" height="562" fill="#fff"/>
+<rect x="0" y="0" width="800" height="52" rx="0" fill="#14285a" stroke="#14285a"/>
+<text x="32" y="32" font-size="16" fill="#fff" text-anchor="start" font-weight="700">Routemaster</text>
+<text x="768" y="31" font-size="12" fill="#fff" text-anchor="end">Name ▾</text>
+<text x="708.4" y="31" font-size="12" fill="#fff" text-anchor="end">Admin ▾</text>
+<text x="642.2" y="31" font-size="12" fill="#fff" text-anchor="end">Staff</text>
+<text x="589.2" y="31" font-size="12" fill="#fff" text-anchor="end">Contact</text>
+<text x="523.0" y="31" font-size="12" fill="#fff" text-anchor="end">Reviews</text>
+<text x="456.8" y="31" font-size="12" fill="#fff" text-anchor="end">Services</text>
+<rect x="32" y="64" width="51.2" height="24" rx="12" fill="#ff8fc4" stroke="#ff8fc4"/>
+<text x="57.6" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle" font-weight="700">Import</text>
+<rect x="88.2" y="64" width="69.80000000000001" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="123.10000000000001" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Customers</text>
+<rect x="163.0" y="64" width="88.4" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="207.2" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Areas &amp; Days</text>
+<rect x="256.4" y="64" width="69.80000000000001" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="291.29999999999995" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Rebooking</text>
+<rect x="331.2" y="64" width="76.0" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="369.2" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Send Links</text>
+<rect x="412.2" y="64" width="69.80000000000001" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="447.1" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Messenger</text>
+<rect x="487.0" y="64" width="63.6" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="518.8" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Requests</text>
+<rect x="555.6" y="64" width="69.80000000000001" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="590.5" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Day Board</text>
+<rect x="630.4000000000001" y="64" width="51.2" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="656.0000000000001" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Routes</text>
+<text x="32" y="132" font-size="24" fill="#14285a" text-anchor="start" font-weight="700">Import Preview</text>
+<text x="32" y="158" font-size="13" fill="#1b2333" text-anchor="start">Nothing has been saved yet. This shows what an import would do.</text>
+<text x="32" y="188" font-size="16" fill="#14285a" text-anchor="start" font-weight="700">What Confirming Would Do</text>
+<text x="32" y="212" font-size="13" fill="#5d6678" text-anchor="start"># new customers and # new properties</text>
+<text x="32" y="232" font-size="13" fill="#5d6678" text-anchor="start"># jobs, each dated by its own day</text>
+<text x="32" y="252" font-size="13" fill="#5d6678" text-anchor="start">Skipped: # that cannot be imported, # on another customer&#x27;s street</text>
+<rect x="32" y="264" width="128.8" height="32" rx="14" fill="#ff8fc4" stroke="#ff8fc4"/>
+<text x="96.4" y="285" font-size="12.5" fill="#1b2333" text-anchor="middle" font-weight="700">Confirm Import</text>
+<rect x="170.8" y="264" width="128.8" height="32" rx="14" fill="#fff" stroke="#14285a"/>
+<text x="235.20000000000002" y="285" font-size="12.5" fill="#1b2333" text-anchor="middle" font-weight="700">Change Mapping</text>
+<text x="32" y="328" font-size="16" fill="#14285a" text-anchor="start" font-weight="700">Needs a Decision (#)</text>
+<rect x="32" y="344" width="736" height="56" rx="10" fill="#fff" stroke="#b9c0cd"/>
+<rect x="32" y="344" width="736" height="28" rx="10" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="40" y="362" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Row</text>
+<text x="106.9090909090909" y="362" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Name</text>
+<text x="240.72727272727272" y="362" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Street</text>
+<text x="374.5454545454545" y="362" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">City</text>
+<text x="441.4545454545454" y="362" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Date</text>
+<text x="508.36363636363626" y="362" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Notes</text>
+<text x="40" y="390" font-size="11.5" fill="#1b2333" text-anchor="start">4</text>
+<text x="106.9090909090909" y="390" font-size="11.5" fill="#1b2333" text-anchor="start">Customer A</text>
+<text x="240.72727272727272" y="390" font-size="11.5" fill="#1b2333" text-anchor="start">12 Sample St</text>
+<text x="374.5454545454545" y="390" font-size="11.5" fill="#1b2333" text-anchor="start">City</text>
+<text x="441.4545454545454" y="390" font-size="11.5" fill="#1b2333" text-anchor="start">Date</text>
+<text x="508.36363636363626" y="390" font-size="11.5" fill="#1b2333" text-anchor="start">Street belongs to another customer</text>
+<line x1="32" y1="372" x2="768" y2="372" stroke="#b9c0cd"/>
+<text x="32" y="430" font-size="16" fill="#14285a" text-anchor="start" font-weight="700">New Customer (#)</text>
+<rect x="32" y="446" width="736" height="84" rx="10" fill="#fff" stroke="#b9c0cd"/>
+<rect x="32" y="446" width="736" height="28" rx="10" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="40" y="464" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Row</text>
+<text x="106.9090909090909" y="464" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Name</text>
+<text x="240.72727272727272" y="464" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Street</text>
+<text x="374.5454545454545" y="464" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">City</text>
+<text x="441.4545454545454" y="464" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Date</text>
+<text x="508.36363636363626" y="464" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Notes</text>
+<text x="40" y="492" font-size="11.5" fill="#1b2333" text-anchor="start">2</text>
+<text x="106.9090909090909" y="492" font-size="11.5" fill="#1b2333" text-anchor="start">Customer B</text>
+<text x="240.72727272727272" y="492" font-size="11.5" fill="#1b2333" text-anchor="start">40 Example Ave</text>
+<text x="374.5454545454545" y="492" font-size="11.5" fill="#1b2333" text-anchor="start">City</text>
+<text x="441.4545454545454" y="492" font-size="11.5" fill="#1b2333" text-anchor="start">Date</text>
+<text x="508.36363636363626" y="492" font-size="11.5" fill="#1b2333" text-anchor="start"></text>
+<line x1="32" y1="474" x2="768" y2="474" stroke="#b9c0cd"/>
+<text x="40" y="520" font-size="11.5" fill="#1b2333" text-anchor="start">3</text>
+<text x="106.9090909090909" y="520" font-size="11.5" fill="#1b2333" text-anchor="start">Customer C</text>
+<text x="240.72727272727272" y="520" font-size="11.5" fill="#1b2333" text-anchor="start">7 Demo Rd</text>
+<text x="374.5454545454545" y="520" font-size="11.5" fill="#1b2333" text-anchor="start">City</text>
+<text x="441.4545454545454" y="520" font-size="11.5" fill="#1b2333" text-anchor="start">Date</text>
+<text x="508.36363636363626" y="520" font-size="11.5" fill="#1b2333" text-anchor="start"></text>
+<line x1="32" y1="502" x2="768" y2="502" stroke="#b9c0cd"/></g>
+<rect x="0.5" y="0.5" width="799" height="561" rx="14" fill="none" stroke="#b9c0cd"/>
+</svg>

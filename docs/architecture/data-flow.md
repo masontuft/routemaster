@@ -1,13 +1,41 @@
 # Data Flow
 
-## Service request (built)
+## Season at a Glance
+
+```mermaid
+flowchart LR
+  Sheet[Google Sheet] -->|import| Cust[(Customers and jobs)]
+  Cust --> Links[Personal links]
+  Links -->|text| Book[Customer picks a day]
+  Book --> Req[(Service requests)]
+  Req --> Board[Day board]
+  Board --> Route[(Saved route)]
+```
+
+## Service Request
+
+```mermaid
+sequenceDiagram
+  participant C as Customer
+  participant A as Express app
+  participant D as PostgreSQL
+  participant S as Staff
+  C->>A: Submit date and service
+  A->>D: Insert request and status history
+  S->>A: Book on the day board
+  A->>D: Set Scheduled, add status history
+  S->>A: Build route
+  A->>D: Save ordered, timed stops
+  C->>A: View request
+  A-->>C: Current status
+```
 
 1. A customer submits a form, as a signed-in customer, through a magic link, or on the generic `/schedule` page. Input is validated server-side.
 2. A model inserts a `service_requests` row with a parameterized query and writes a `status_history` row.
 3. An owner or dispatcher moves the request through the statuses in `src/utils/transitions.js`. Scheduling requires a date. Each change adds a `status_history` row. Staff can book many Requested jobs for a day at once on the day board (`/staff/day-board`), which uses the same status change. A Scheduled job can then be placed on that day's route (`route_stops`), built at `/staff/routes`: map points are looked up and saved on the property, the stops are ordered with nearest-neighbor and 2-opt in `src/routing/engine.js`, and the timed route is saved, one per day.
 4. The customer sees the updated status on a server-rendered page.
 
-## Spreadsheet import
+## Spreadsheet Import
 
 1. The owner pastes a public Google Sheet link. The app downloads it and lists the tabs.
 2. The owner picks a tab, maps columns, and sets the season year, a service type, a status, and a default city. The preview shows what confirming would create, what is skipped, and how many new properties have no city (they are saved with the street alone). It writes nothing.

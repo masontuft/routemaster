@@ -17,6 +17,8 @@ Stored in Postgres: customer names, phones, and addresses; password hashes; sess
 | Import | Owner only, CSRF, shared per-IP limit, and `no-store`. `src/import/` checks a Google Sheets link, builds a fixed `docs.google.com` export URL, caps the download, refuses oversized zips, and parses `.xlsx` with ExcelJS. Only the sheet id travels between steps. Confirming recomputes the plan inside one transaction under an advisory lock and refuses if it differs from the preview. Tested with a mocked network. No upload yet ([ADR 0009](../adr/0009-spreadsheet-import-and-sync.md), [#33](https://github.com/masontuft/routemaster/issues/33)) |
 | Cookies | `httpOnly`, `sameSite: "lax"`, and `secure` when `NODE_ENV` is exactly `production` (`src/middleware/session.js`) |
 | CSRF | `csrf-sync` synchronizer token. `src/app.js` installs `src/middleware/csrf.js` after session/body parsing and before all browser routes. The token is read from the `_csrf` field. Missing and invalid tokens return 403 on the covered browser routes; a cross-session token returns 403 for logout, while a valid token permits logout. The bearer-token Messenger API is mounted before sessions and uses its batch token instead. |
+| Audit log | Email, password and role changes and account creation are recorded in the same transaction as the change; the owner reads them at `/admin/audit` |
+| Browser headers | Content-Security-Policy, `nosniff`, frame denial and, in production, HSTS (`src/middleware/securityHeaders.js`) |
 | Session fixation | Session ID regenerated at register and login; tested |
 | Link tokens | 32 random bytes, only the SHA-256 hash stored, expiring and revocable; GET changes nothing; tested |
 | Password-reset tokens | Signed, expire after 30 minutes, are bound to the user's current email and password hash, and do not change state on GET. A successful reset changes the hash and invalidates the token, then ends every session. |
@@ -29,7 +31,7 @@ Reviews, contact and both generic scheduling steps include a hidden `website` fi
 
 ## Open
 
-Dependency audit and secret scanning are not wired ([#26](https://github.com/masontuft/routemaster/issues/26)). An `express-rate-limit` per-IP limiter (in-memory store) covers login, magic-link redemption, the generic `/schedule` posts, and the contact form. It is per instance and resets on restart. Magic links are bearer tokens (ADR 0012). Reviews have no per-IP limiter, and CAPTCHA remains optional future work ([roadmap](../product/roadmap.md#spam-control)). The Secure cookie behind Render's proxy was not part of the 2026-11-02 deploy report. `src/app.js` sets `trust proxy` to 1. See Findings for the test-database guard.
+Dependency audit and secret scanning are not wired ([#26](https://github.com/masontuft/routemaster/issues/26)). An `express-rate-limit` per-IP limiter (in-memory store) covers sign-in, password reset, account changes, invitations, link redemption, `/schedule`, contact and the bulk staff actions. It is per instance and resets on restart. Magic links are bearer tokens (ADR 0012). Reviews have no per-IP limiter, and CAPTCHA remains optional future work ([roadmap](../product/roadmap.md#spam-control)). The Secure cookie behind Render's proxy was not part of the 2026-11-02 deploy report. `src/app.js` sets `trust proxy` to 1. See Findings for the test-database guard.
 
 ## Findings
 

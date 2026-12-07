@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="644" viewBox="0 0 800 644" role="img" aria-label="Rebooking wireframe" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<clipPath id="frame"><rect width="800" height="644" rx="14"/></clipPath>
+<g clip-path="url(#frame)"><rect width="800" height="644" fill="#fff"/>
+<rect x="0" y="0" width="800" height="52" rx="0" fill="#14285a" stroke="#14285a"/>
+<text x="32" y="32" font-size="16" fill="#fff" text-anchor="start" font-weight="700">Routemaster</text>
+<text x="768" y="31" font-size="12" fill="#fff" text-anchor="end">Name ▾</text>
+<text x="708.4" y="31" font-size="12" fill="#fff" text-anchor="end">Admin ▾</text>
+<text x="642.2" y="31" font-size="12" fill="#fff" text-anchor="end">Staff</text>
+<text x="589.2" y="31" font-size="12" fill="#fff" text-anchor="end">Contact</text>
+<text x="523.0" y="31" font-size="12" fill="#fff" text-anchor="end">Reviews</text>
+<text x="456.8" y="31" font-size="12" fill="#fff" text-anchor="end">Services</text>
+<rect x="32" y="64" width="51.2" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="57.6" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Import</text>
+<rect x="88.2" y="64" width="69.80000000000001" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="123.10000000000001" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Customers</text>
+<rect x="163.0" y="64" width="88.4" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="207.2" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Areas &amp; Days</text>
+<rect x="256.4" y="64" width="69.80000000000001" height="24" rx="12" fill="#ff8fc4" stroke="#ff8fc4"/>
+<text x="291.29999999999995" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle" font-weight="700">Rebooking</text>
+<rect x="331.2" y="64" width="76.0" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="369.2" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Send Links</text>
+<rect x="412.2" y="64" width="69.80000000000001" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="447.1" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Messenger</text>
+<rect x="487.0" y="64" width="63.6" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="518.8" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Requests</text>
+<rect x="555.6" y="64" width="69.80000000000001" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="590.5" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Day Board</text>
+<rect x="630.4000000000001" y="64" width="51.2" height="24" rx="12" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="656.0000000000001" y="80" font-size="10.5" fill="#1b2333" text-anchor="middle">Routes</text>
+<text x="32" y="132" font-size="24" fill="#14285a" text-anchor="start" font-weight="700">Rebooking</text>
+<text x="32" y="160" font-size="12" fill="#1b2333" text-anchor="start" font-weight="700">Area</text>
+<rect x="32" y="166" width="220" height="32" rx="10" fill="#fff" stroke="#b9c0cd"/>
+<text x="42" y="187" font-size="12" fill="#5d6678" text-anchor="start">Choose an area ▾</text>
+<text x="264" y="160" font-size="12" fill="#1b2333" text-anchor="start" font-weight="700">Year</text>
+<rect x="264" y="166" width="220" height="32" rx="10" fill="#fff" stroke="#b9c0cd"/>
+<text x="274" y="187" font-size="12" fill="#5d6678" text-anchor="start">yyyy</text>
+<rect x="496" y="166" width="128.8" height="32" rx="14" fill="#ff8fc4" stroke="#ff8fc4"/>
+<text x="560.4" y="187" font-size="12.5" fill="#1b2333" text-anchor="middle" font-weight="700">Show Customers</text>
+<text x="32" y="230" font-size="16" fill="#14285a" text-anchor="start" font-weight="700">1. Set Up Service Days</text>
+<text x="32" y="254" font-size="13" fill="#5d6678" text-anchor="start">North: # Upcoming Service Days</text>
+<text x="32" y="284" font-size="16" fill="#14285a" text-anchor="start" font-weight="700">2. Choose Customers</text>
+<text x="32" y="308" font-size="13" fill="#5d6678" text-anchor="start"># not yet booked, # declined, # never served, # already booked</text>
+<rect x="32" y="320" width="736" height="84" rx="10" fill="#fff" stroke="#b9c0cd"/>
+<rect x="32" y="320" width="736" height="28" rx="10" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="40" y="338" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Link</text>
+<text x="113.6" y="338" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Customer</text>
+<text x="260.79999999999995" y="338" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Address</text>
+<text x="481.6" y="338" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Last Served</text>
+<text x="628.8" y="338" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Phone</text>
+<text x="40" y="366" font-size="11.5" fill="#1b2333" text-anchor="start">☑</text>
+<text x="113.6" y="366" font-size="11.5" fill="#1b2333" text-anchor="start">Customer A</text>
+<text x="260.79999999999995" y="366" font-size="11.5" fill="#1b2333" text-anchor="start">12 Sample St</text>
+<text x="481.6" y="366" font-size="11.5" fill="#1b2333" text-anchor="start">Date</text>
+<text x="628.8" y="366" font-size="11.5" fill="#1b2333" text-anchor="start">(555) 555-0100</text>
+<line x1="32" y1="348" x2="768" y2="348" stroke="#b9c0cd"/>
+<text x="40" y="394" font-size="11.5" fill="#1b2333" text-anchor="start">☑</text>
+<text x="113.6" y="394" font-size="11.5" fill="#1b2333" text-anchor="start">Customer B</text>
+<text x="260.79999999999995" y="394" font-size="11.5" fill="#1b2333" text-anchor="start">40 Example Ave</text>
+<text x="481.6" y="394" font-size="11.5" fill="#1b2333" text-anchor="start">Date</text>
+<text x="628.8" y="394" font-size="11.5" fill="#1b2333" text-anchor="start">(555) 555-0101</text>
+<line x1="32" y1="376" x2="768" y2="376" stroke="#b9c0cd"/>
+<text x="32" y="434" font-size="16" fill="#14285a" text-anchor="start" font-weight="700">3. Prepare Links for Messenger</text>
+<text x="32" y="462" font-size="12" fill="#1b2333" text-anchor="start" font-weight="700">Link Lifetime (Days)</text>
+<rect x="32" y="468" width="360" height="32" rx="10" fill="#fff" stroke="#b9c0cd"/>
+<text x="42" y="489" font-size="12" fill="#5d6678" text-anchor="start">#</text>
+<text x="32" y="526" font-size="12" fill="#1b2333" text-anchor="start" font-weight="700">Message</text>
+<rect x="32" y="532" width="360" height="32" rx="10" fill="#fff" stroke="#b9c0cd"/>
+<text x="42" y="553" font-size="12" fill="#5d6678" text-anchor="start">Hi {name}, book your day: {link}</text>
+<rect x="32" y="578" width="179.20000000000002" height="32" rx="14" fill="#ff8fc4" stroke="#ff8fc4"/>
+<text x="121.60000000000001" y="599" font-size="12.5" fill="#1b2333" text-anchor="middle" font-weight="700">Make Links for Ticked</text></g>
+<rect x="0.5" y="0.5" width="799" height="643" rx="14" fill="none" stroke="#b9c0cd"/>
+</svg>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="402" viewBox="0 0 800 402" role="img" aria-label="Customer requests wireframe" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<clipPath id="frame"><rect width="800" height="402" rx="14"/></clipPath>
+<g clip-path="url(#frame)"><rect width="800" height="402" fill="#fff"/>
+<rect x="0" y="0" width="800" height="52" rx="0" fill="#14285a" stroke="#14285a"/>
+<text x="32" y="32" font-size="16" fill="#fff" text-anchor="start" font-weight="700">Routemaster</text>
+<text x="768" y="31" font-size="12" fill="#fff" text-anchor="end">Name ▾</text>
+<text x="708.4" y="31" font-size="12" fill="#fff" text-anchor="end">My Requests</text>
+<text x="615.8" y="31" font-size="12" fill="#fff" text-anchor="end">Contact</text>
+<text x="549.5999999999999" y="31" font-size="12" fill="#fff" text-anchor="end">Reviews</text>
+<text x="483.3999999999999" y="31" font-size="12" fill="#fff" text-anchor="end">Services</text>
+<text x="32" y="92" font-size="24" fill="#14285a" text-anchor="start" font-weight="700">My Requests</text>
+<text x="32" y="122" font-size="13" fill="#14285a" text-anchor="start">New Request</text>
+<line x1="32" y1="125" x2="102.4" y2="125" stroke="#14285a"/>
+<text x="126.4" y="122" font-size="13" fill="#14285a" text-anchor="start">Add Property</text>
+<line x1="126.4" y1="125" x2="203.20000000000002" y2="125" stroke="#14285a"/>
+<rect x="32" y="134" width="736" height="112" rx="10" fill="#fff" stroke="#b9c0cd"/>
+<rect x="32" y="134" width="736" height="28" rx="10" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="40" y="152" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Service</text>
+<text x="162.66666666666669" y="152" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Property</text>
+<text x="346.6666666666667" y="152" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Preferred Date</text>
+<text x="469.33333333333337" y="152" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700">Status</text>
+<text x="714.6666666666667" y="152" font-size="11.5" fill="#1b2333" text-anchor="start" font-weight="700"></text>
+<text x="40" y="180" font-size="11.5" fill="#1b2333" text-anchor="start">Service A</text>
+<text x="162.66666666666669" y="180" font-size="11.5" fill="#1b2333" text-anchor="start">12 Sample St</text>
+<text x="346.6666666666667" y="180" font-size="11.5" fill="#1b2333" text-anchor="start">Date</text>
+<text x="469.33333333333337" y="180" font-size="11.5" fill="#1b2333" text-anchor="start">Requested</text>
+<text x="714.6666666666667" y="180" font-size="11.5" fill="#1b2333" text-anchor="start">View</text>
+<line x1="32" y1="162" x2="768" y2="162" stroke="#b9c0cd"/>
+<text x="40" y="208" font-size="11.5" fill="#1b2333" text-anchor="start">Service B</text>
+<text x="162.66666666666669" y="208" font-size="11.5" fill="#1b2333" text-anchor="start">12 Sample St</text>
+<text x="346.6666666666667" y="208" font-size="11.5" fill="#1b2333" text-anchor="start">Date</text>
+<text x="469.33333333333337" y="208" font-size="11.5" fill="#1b2333" text-anchor="start">Scheduled (please confirm)</text>
+<text x="714.6666666666667" y="208" font-size="11.5" fill="#1b2333" text-anchor="start">View</text>
+<line x1="32" y1="190" x2="768" y2="190" stroke="#b9c0cd"/>
+<text x="40" y="236" font-size="11.5" fill="#1b2333" text-anchor="start">Service A</text>
+<text x="162.66666666666669" y="236" font-size="11.5" fill="#1b2333" text-anchor="start">40 Example Ave</text>
+<text x="346.6666666666667" y="236" font-size="11.5" fill="#1b2333" text-anchor="start">Date</text>
+<text x="469.33333333333337" y="236" font-size="11.5" fill="#1b2333" text-anchor="start">Completed</text>
+<text x="714.6666666666667" y="236" font-size="11.5" fill="#1b2333" text-anchor="start">View</text>
+<line x1="32" y1="218" x2="768" y2="218" stroke="#b9c0cd"/>
+<text x="32" y="276" font-size="16" fill="#14285a" text-anchor="start" font-weight="700">Request Detail: Please Confirm Your Day</text>
+<text x="32" y="300" font-size="13" fill="#5d6678" text-anchor="start">We penciled you in for a date. Please tell us if that day works.</text>
+<rect x="32" y="312" width="143.2" height="32" rx="14" fill="#ff8fc4" stroke="#ff8fc4"/>
+<text x="103.6" y="333" font-size="12.5" fill="#1b2333" text-anchor="middle" font-weight="700">Confirm This Day</text>
+<rect x="185.2" y="312" width="215.20000000000002" height="32" rx="14" fill="#fff" stroke="#14285a"/>
+<text x="292.8" y="333" font-size="12.5" fill="#1b2333" text-anchor="middle" font-weight="700">I Do Not Need This Service</text>
+<text x="32" y="370" font-size="13" fill="#14285a" text-anchor="start">Choose a Different Day</text>
+<line x1="32" y1="373" x2="172.8" y2="373" stroke="#14285a"/></g>
+<rect x="0.5" y="0.5" width="799" height="401" rx="14" fill="none" stroke="#b9c0cd"/>
+</svg>
