@@ -85,6 +85,17 @@ test("a pool that fails to close does not stop the analytics flush or the exit",
     assert.strictEqual(flushed, true);
 });
 
+test("a pool close that throws at once still lets the analytics flush and the exit happen", async () => {
+    const parts = fakes();
+    parts.pool.end = () => {
+        throw new Error("thrown, not rejected");
+    };
+    handler(parts)();
+    parts.finishRequests();
+    assert.strictEqual(await parts.exit, 0);
+    assert.deepStrictEqual(parts.calls, ["server.close", "analytics.shutdown", "exit 0"]);
+});
+
 test("without analytics the pool still closes", async () => {
     const parts = fakes();
     handler(parts, { analytics: null })();

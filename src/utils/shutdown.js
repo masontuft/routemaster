@@ -9,6 +9,15 @@ function exitProcess(code) {
 export function createShutdown({ server, pool, analytics, exit = exitProcess, timeoutMs = SHUTDOWN_TIMEOUT_MS }) {
     let shuttingDown = false;
 
+    // Async, so that even a synchronous throw becomes a rejection and cannot skip the exit.
+    async function closePool() {
+        await pool.end();
+    }
+
+    async function flushAnalytics() {
+        await analytics?.shutdown(timeoutMs);
+    }
+
     return function shutdown() {
         if (shuttingDown) {
             return;
@@ -19,7 +28,7 @@ export function createShutdown({ server, pool, analytics, exit = exitProcess, ti
         // Closing it tells the pooler to free this instance's clients, and the PostHog flush sends queued events.
         // Neither waits for the other, and a failure in one still lets the process exit.
         server.close(() => {
-            void Promise.allSettled([pool.end(), analytics?.shutdown(timeoutMs)]).then(() => {
+            void Promise.allSettled([closePool(), flushAnalytics()]).then(() => {
                 exit(0);
             });
         });
