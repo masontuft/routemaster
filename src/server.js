@@ -3,7 +3,8 @@ import createApp from "./app.js";
 import { createGeocoder } from "./geocoding/geocoder.js";
 import { createPool } from "./db/pool.js";
 import { createEmailSender } from "./email/resend.js";
-import { missingEnvVariables, sessionSecretProblem } from "./utils/env.js";
+import { databasePoolMax, missingEnvVariables, sessionSecretProblem } from "./utils/env.js";
+import { createShutdown } from "./utils/shutdown.js";
 
 const port = Number(process.env.PORT) || 3000;
 
@@ -21,8 +22,17 @@ if (secretProblem) {
     process.exit(1);
 }
 
+const poolMax = databasePoolMax();
+
+if (poolMax === null) {
+    console.error("DB_POOL_MAX must be a positive whole number.");
+    process.exit(1);
+}
+
+const pool = createPool(process.env.DATABASE_URL, { max: poolMax });
+
 const app = createApp({
-    pool: createPool(process.env.DATABASE_URL),
+    pool,
     sessionSecret: process.env.SESSION_SECRET,
     geocode: createGeocoder({ apiKey: process.env.GOOGLE_MAPS_API_KEY ?? "" }),
     serviceState: process.env.SERVICE_STATE ?? "",
@@ -43,25 +53,7 @@ const server = app.listen(port, "0.0.0.0", () => {
     console.log(`Routemaster listening on port ${port}`);
 });
 
-let shuttingDown = false;
-
-function shutdown() {
-    if (shuttingDown) {
-        return;
-    }
-
-    shuttingDown = true;
-    // Flush queued PostHog events before the process ends, or the last few would be lost.
-    server.close(() => {
-        void (posthog?.shutdown(3000) ?? Promise.resolve()).finally(() => {
-            process.exit(0);
-        });
-    });
-    // A connection that never closes must not hold the process open forever; exit non-zero so it does not look clean.
-    globalThis.setTimeout(() => {
-        process.exit(1);
-    }, 3000).unref();
-}
+const shutdown = createShutdown({ server, pool, analytics: posthog });
 
 process.once("SIGINT", shutdown);
 process.once("SIGTERM", shutdown);

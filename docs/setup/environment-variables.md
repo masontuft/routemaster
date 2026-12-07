@@ -5,6 +5,7 @@ Names only. Never commit values. Production hosting is in [ADR 0010](../adr/0010
 | Name | Purpose | Read by |
 | --- | --- | --- |
 | `DATABASE_URL` | Postgres connection string. The production plan is the Supabase session pooler. TLS comes from `sslmode` in the URL. | `src/server.js` (required), `pnpm migrate`, `pnpm seed`, `pnpm link:create`, `pnpm company:create`, and the test-database guard |
+| `DB_POOL_MAX` | Optional. The most database clients the server holds at once; defaults to 5. The Supabase session pooler allows 15 in total, and a deploy can run two instances at once. The server refuses to start if it is not a positive whole number. | `src/server.js` only |
 | `SESSION_SECRET` | Signs the session cookie. 32+ characters in production | `src/server.js` (required) |
 | `PASSWORD_RESET_RESEND_API_KEY` | Optional Resend API key used for password-reset messages. Keep it secret; it is never committed. | `src/server.js` |
 | `INVITE_RESEND_API_KEY` | Resend API key used to send staff invitations. Keep it secret; it is never committed. Scope it to the verified domain used by `EMAIL_FROM`. | `src/server.js` |
