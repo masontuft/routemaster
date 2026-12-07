@@ -5,7 +5,7 @@ import request from "supertest";
 import session from "express-session";
 import createApp from "../src/app.js";
 import { createPool, createStartupPool, CONNECTION_TIMEOUT_MS } from "../src/db/pool.js";
-import { missingEnvVariables, sessionSecretProblem } from "../src/utils/env.js";
+import { DEFAULT_DB_POOL_MAX, databasePoolMax, missingEnvVariables, sessionSecretProblem } from "../src/utils/env.js";
 
 function silence() {}
 
@@ -88,6 +88,24 @@ test("a database that accepts the socket but never answers makes a startup query
         await new Promise((resolve) => {
             silent.close(resolve);
         });
+    }
+});
+
+test("the app pool is capped at 5 clients unless DB_POOL_MAX sets another positive whole number", async () => {
+    assert.strictEqual(DEFAULT_DB_POOL_MAX, 5);
+    assert.strictEqual(databasePoolMax({}), 5);
+    assert.strictEqual(databasePoolMax({ DB_POOL_MAX: "  " }), 5);
+    assert.strictEqual(databasePoolMax({ DB_POOL_MAX: " 8 " }), 8);
+
+    for (const bad of ["0", "-1", "2.5", "1e2", "ten"]) {
+        assert.strictEqual(databasePoolMax({ DB_POOL_MAX: bad }), null, bad);
+    }
+
+    const pool = createPool("postgres://user:password@localhost:5432/none", { max: databasePoolMax({}) });
+    try {
+        assert.strictEqual(pool.options.max, 5);
+    } finally {
+        await pool.end();
     }
 });
 

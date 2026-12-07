@@ -26,3 +26,18 @@ export function sessionSecretProblem(secret, nodeEnv = process.env.NODE_ENV) {
 
     return null;
 }
+
+// The Supabase session pooler allows 15 clients in total, and a deploy can run two instances at once. pg's own
+// default of 10 per instance would let the app alone go over that.
+export const DEFAULT_DB_POOL_MAX = 5;
+
+// Returns the most database clients the app may hold, or null when DB_POOL_MAX is not a positive whole number.
+export function databasePoolMax(env = process.env) {
+    const value = String(env.DB_POOL_MAX ?? "").trim();
+
+    if (!value) {
+        return DEFAULT_DB_POOL_MAX;
+    }
+
+    return /^[1-9]\d*$/.test(value) ? Number(value) : null;
+}
