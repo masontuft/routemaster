@@ -66,7 +66,7 @@ The flow being mirrored is the public service sign-up a customer uses today: the
 
 **Open questions.**
 
-- Decided (Mason, 2026-11-18): how tenants are isolated. Rows in shared tables, each tagged with a company (`companies` table, `company_id` column), in the one database. See [ADR 0018](../adr/0018-companies-and-company-scoped-data.md). Only the first step is built: migration 028 adds the table and the columns, and nothing reads them yet. A schema per business and a database per business were rejected. ADR 0001 rejected a tenant column on day one because it would touch every table and query, and the later steps are that work.
+- Decided (Mason, 2026-11-18): how tenants are isolated. Rows in shared tables, each tagged with a company (`companies` table, `company_id` column), in the one database. See [ADR 0018](../adr/0018-companies-and-company-scoped-data.md). It is built: see [Company Workspaces](../architecture/company-workspaces.md). A schema per business and a database per business were rejected. ADR 0001 rejected a tenant column on day one because it would touch every table and query, and the later steps are that work.
 - Decided (Mason, 2026-11-19): the URL scheme is a path, `/w/<slug>`, because it works in the one Render service without wildcard DNS. Built: a company home page, schedule, services, reviews, contact, register and login at that address. A subdomain or a custom hostname is not built.
 - TODO (Mason): Pricing or plans. Nothing is decided, including whether a business pays, and no price should be invented.
 - TODO (Mason): What a business can customize. Logo, colors, and copy are examples, not a decided list.
