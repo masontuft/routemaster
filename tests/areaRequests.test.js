@@ -10,6 +10,9 @@ import * as Area from "../src/models/area.js";
 import * as ServiceRequest from "../src/models/serviceRequest.js";
 import { hashPassword } from "../src/utils/password.js";
 
+// The first company's public pages. The bare addresses redirect here.
+const TUFT = "/w/tuft-sprinkler-blowouts";
+
 const db = testDb("areareq");
 const pool = db.pool;
 let app;
@@ -199,8 +202,8 @@ test("with no days set, changing a request takes any valid date and says it is o
 test("the public schedule page still takes any date, because it must not reveal who is a customer", async () => {
     const agent = request.agent(server);
 
-    await post(agent, "/schedule", "/schedule", { name: "Zed Park", phone: "208-555-0188", address: "1 Nowhere Rd" });
-    const res = await post(agent, "/schedule/date", "/schedule/date", { serviceTypeId: 1, preferredDate: inDays(12) });
+    await post(agent, `${TUFT}/schedule`, "/schedule", { name: "Zed Park", phone: "208-555-0188", address: "1 Nowhere Rd" });
+    const res = await post(agent, `${TUFT}/schedule/date`, "/schedule/date", { serviceTypeId: 1, preferredDate: inDays(12) });
 
     assert.strictEqual(res.status, 302);
     assert.strictEqual(await requestCount(), 1);

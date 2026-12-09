@@ -7,6 +7,7 @@ import contactRoutes from "../../src/routes/contact.js";
 import scheduleRoutes from "../../src/routes/schedule.js";
 import requestRoutes from "../../src/routes/requests.js";
 import createApp from "../../src/app.js";
+import { noDb } from "../helpers/noDb.js";
 
 test("the honeypot accepts empty or absent fields and refuses filled or malformed fields", () => {
     for (const value of [undefined, "", "spam", " ", [""], {}, false]) {
@@ -58,7 +59,7 @@ test("each protected form rejects a filled honeypot before querying the database
 });
 
 test("public forms render the trap and legitimate visitors pass it", async () => {
-    const agent = request.agent(createApp({ sessionSecret: "test-secret" }));
+    const agent = request.agent(createApp({ sessionSecret: "test-secret", ...noDb() }));
 
     for (const path of ["/contact", "/schedule"]) {
         const page = await agent.get(path);

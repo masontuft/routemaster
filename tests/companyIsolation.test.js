@@ -28,6 +28,9 @@ import { buildPlan } from "../src/import/plan.js";
 import { applyImport } from "../src/import/apply.js";
 import { hashPassword } from "../src/utils/password.js";
 
+// The first company's public pages. The bare addresses redirect here.
+const TUFT = "/w/tuft-sprinkler-blowouts";
+
 // Two companies in one database (ADR 0018). Company 1 is Ann Lee's, company 2 is Bo Kim's. Each test checks that one
 // company's staff cannot find, change or delete the other's customers and properties, by id, by search and in bulk.
 // Customers, properties, the users page (pass 2a), requests, leads, reviews and the service catalog (pass 2b), and
@@ -303,7 +306,7 @@ test("matching a request as a new customer puts the customer in the request's co
 test("a registered customer joins the first company, because /register has no company in its address yet", async () => {
     const visitor = request.agent(server);
 
-    await send(visitor, "/register", "/register", { email: "new.person@example.com", password: "longenough", confirm: "longenough" });
+    await send(visitor, `${TUFT}/register`, "/register", { email: "new.person@example.com", password: "longenough", confirm: "longenough" });
     const { rows } = await pool.query("SELECT company_id FROM users WHERE email = 'new.person@example.com'");
 
     assert.strictEqual(rows[0]?.company_id, 1);
@@ -994,7 +997,7 @@ test("contact messages are a company's own: staff see, open and answer only thei
 test("the public contact form sends a message to the first company", async () => {
     const visitor = request.agent(server);
 
-    await send(visitor, "/contact", "/contact", { name: "Rae", email: "rae@example.com", phone: "", message: "Hello there" });
+    await send(visitor, `${TUFT}/contact`, "/contact", { name: "Rae", email: "rae@example.com", phone: "", message: "Hello there" });
     const { rows } = await pool.query("SELECT company_id FROM contact_messages WHERE name = 'Rae'");
 
     assert.deepStrictEqual(rows, [{ company_id: 1 }]);

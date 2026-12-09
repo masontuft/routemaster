@@ -15,7 +15,7 @@ export async function submit(req, res) {
         return res.status(400).render("contact/form", { title: "Contact Us", pageStyle: "marketing", errors, values });
     }
 
-    // The bare /contact sends to the first company, and /w/<slug>/contact to that company (publicCompanyId).
+    // /w/<slug>/contact sends to that company, and a post to the bare /contact to the first (publicCompanyId).
     await ContactMessage.create(req.app.locals.db, publicCompanyId(req), values);
     res.render("contact/thanks", { title: "Message Sent", pageStyle: "marketing" });
 }

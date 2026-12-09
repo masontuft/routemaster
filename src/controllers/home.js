@@ -8,7 +8,7 @@ export async function showHome(req, res) {
     res.render("home", { title: "Find Your Service Company", pageStyle: "marketing", companies });
 }
 
-// The bare /services is the first company's catalog, and /w/<slug>/services is that company's (publicCompanyId).
+// /w/<slug>/services is that company's catalog (publicCompanyId).
 export async function showServices(req, res) {
     const services = await ServiceType.listActive(req.app.locals.db, publicCompanyId(req));
     res.render("services", { title: "Services and Pricing", pageStyle: "marketing", services });

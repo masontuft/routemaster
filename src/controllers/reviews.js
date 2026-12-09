@@ -5,7 +5,7 @@ import { parseId, validateReview } from "../utils/validation.js";
 import { publicCompanyId } from "../utils/company.js";
 import { posthog } from "../posthog.js";
 
-// The bare /reviews is the first company's, and /w/<slug>/reviews is that company's (publicCompanyId).
+// /w/<slug>/reviews is that company's (publicCompanyId).
 export async function listPublic(req, res) {
     const db = req.app.locals.db;
     const companyId = publicCompanyId(req);

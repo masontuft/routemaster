@@ -35,7 +35,7 @@ export async function register(req, res) {
 
     if (errors.length === 0) {
         const passwordHash = await hashPassword(password);
-        // The bare /register is the first company's, and /w/<slug>/register is that company's (publicCompanyId).
+        // /w/<slug>/register is that company's; a post to the bare /register is the first company's (publicCompanyId).
         const user = await User.create(req.app.locals.db, {
             email, passwordHash, roleName: "customer", companyId: publicCompanyId(req),
         });

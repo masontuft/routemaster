@@ -5,6 +5,9 @@ import { testDb } from "./helpers/db.js";
 import createApp from "../src/app.js";
 import * as ServiceType from "../src/models/serviceType.js";
 
+// The first company's public pages. The bare addresses redirect here.
+const TUFT = "/w/tuft-sprinkler-blowouts";
+
 const db = testDb("marketing");
 const pool = db.pool;
 let app;
@@ -28,7 +31,7 @@ test("the services page lists active services and prices only when set", async (
     await ServiceType.create(pool, 1, { name: "Winterization", priceCents: 0, active: true });
     await ServiceType.create(pool, 1, { name: "Retired Service", priceCents: 1000, active: false });
 
-    const res = await request(app).get("/services");
+    const res = await request(app).get(`${TUFT}/services`);
     assert.strictEqual(res.status, 200);
     assert.match(res.text, /Spring Startup/);
     assert.match(res.text, /\$75\.00/);
@@ -38,7 +41,7 @@ test("the services page lists active services and prices only when set", async (
 });
 
 test("marketing pages use the marketing body class and the app pages do not", async () => {
-    for (const path of ["/", "/services", "/contact"]) {
+    for (const path of ["/", `${TUFT}/services`, `${TUFT}/contact`]) {
         assert.match((await request(app).get(path)).text, /<body class="marketing">/, path);
     }
 
