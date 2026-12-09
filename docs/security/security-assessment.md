@@ -1,6 +1,6 @@
 # Security Assessment
 
-Scope: the repository on the current `main` branch. The Express server is built and covered by tests. Mason reported on 2026-11-02 that it is deployed on Render and `/health` responds through the Supabase session pooler. Findings lists the test-database guard's remaining limits.
+Scope: the repository on the current `main` branch. The Express server is built and covered by tests. It is deployed on Render ([deployment](../architecture/deployment.md)). Findings lists the test-database guard's remaining limits.
 
 ## Data classification
 

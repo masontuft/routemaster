@@ -1,12 +1,14 @@
 # Routemaster
 
+> **AI agents:** this page is a directory. Open only the links your current task needs, never all of them.
+
 Web app for service companies that builds daily routes and pairs well with Sprinkler Messenger. It is Mason's CSE 340 final project (Option A, design your own).
 
 **Status:** in development. The path from spreadsheet import to a timed daily route is built, with customer self-scheduling, rebooking and the Sprinkler Messenger handoff. `.xlsx` upload, export and payments are not built. See the [project summary](docs/handoff/project-summary.md).
 
 ## Stack
 
-Plain JavaScript as ES modules, Node 24, Express, EJS, PostgreSQL through `pg` and `DATABASE_URL`, native CSS, pnpm, and `node:test`. Supabase and Render are the production host. Mason reported on 2026-11-02 that Supabase is set up, `pnpm migrate` has been run, and the Render service is deployed with `/health` responding through the session pooler ([ADR 0007](docs/adr/0007-persistence-postgres-on-supabase.md), [ADR 0010](docs/adr/0010-deployment-and-trust-boundary.md)). Decisions are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/adr/](docs/adr/README.md).
+Plain JavaScript as ES modules, Node 24, Express, EJS, PostgreSQL through `pg` and `DATABASE_URL`, native CSS, pnpm, and `node:test`. Supabase and Render are the production host ([ADR 0007](docs/adr/0007-persistence-postgres-on-supabase.md), [ADR 0010](docs/adr/0010-deployment-and-trust-boundary.md)). Decisions are in [ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/adr/](docs/adr/README.md).
 
 ## Architecture summary
 
@@ -39,11 +41,11 @@ Names are in [.env.example](.env.example) and [docs/setup/environment-variables.
 
 ## Database diagram
 
-The ERD is in [docs/architecture/database-erd.md](docs/architecture/database-erd.md). It is made from the migrations (`pnpm erd`), and a test fails if it goes stale. The column lists are in [the schema reference](docs/architecture/RouteMaster-Database-Schema.md). Confirm before submission whether the course also requires a separately exported image.
+The ERD is in [docs/architecture/database-erd.md](docs/architecture/database-erd.md). It is made from the migrations (`pnpm schema`), and a test fails if it goes stale. Every column is listed in [the schema text](docs/schemas/schema.md). Confirm before submission whether the course also requires a separately exported image.
 
 ## Deployment
 
-One Render web service with a Supabase database. Mason reported on 2026-11-02 that it is deployed and `/health` responds through the session pooler. See [docs/architecture/deployment.md](docs/architecture/deployment.md).
+One Render web service with a Supabase database, deployed. See [docs/architecture/deployment.md](docs/architecture/deployment.md).
 
 ## Known limitations
 
@@ -51,4 +53,4 @@ See [docs/product/known-limitations.md](docs/product/known-limitations.md).
 
 ## Contributing and security
 
-[CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md).
+[CONTRIBUTING.md](docs/CONTRIBUTING.md), [SECURITY.md](docs/SECURITY.md), [CHANGELOG.md](docs/CHANGELOG.md).

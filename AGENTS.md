@@ -4,11 +4,15 @@ This file is the single source of rules for every AI agent working in this repo 
 
 ## Project
 
-Routemaster is a web app for service companies that builds daily routes and pairs well with Sprinkler Messenger. See `README.md`. Architecture decisions are in `ARCHITECTURE.md` and `docs/adr/`.
+Routemaster is a web app for service companies that builds daily routes and pairs well with Sprinkler Messenger. See `README.md`. Architecture decisions are in `docs/ARCHITECTURE.md` and `docs/adr/`.
+
+## Reading docs
+
+Open only what the current task needs. A link is a pointer, not an instruction to read it. In a directory page (`docs/README.md`, `docs/adr/README.md`, `docs/ARCHITECTURE.md`, `README.md`) pick the entries that match the task and skip the rest. Search a long file for the section you need before reading all of it. A new page that is mainly links starts with the same "AI agents" line those pages carry.
 
 ## Skills
 
-The `skills/` folder at the repo root holds the shared skills. Each skill is a folder with one `SKILL.md`. When a rule below names a skill, read `skills/<name>/SKILL.md` before acting on it. Do not copy a skill's rules into this file. Some skills contain `TODO (Mason):` placeholders where source material is missing. Do not invent the missing content.
+Shared skills are in `skills/<name>/SKILL.md`. Read one only when a rule below names it and your task falls under that rule. Do not copy a skill's rules into this file. Do not invent content for a skill's `TODO (Mason):` placeholders.
 
 Two third-party skills from Supabase live in `.agents/skills/`, installed with `npx skills add supabase/agent-skills` and pinned in `skills-lock.json`: `supabase` and `supabase-postgres-best-practices`. Read the matching `SKILL.md` before Supabase or Postgres work. They are not Mason's rules, so this file wins where they differ: migrations stay in `migrations/` and go through a pull request, the Supabase MCP stays read-only (see Shared context), and nothing is run against the live database without Mason's say-so. The `supabase` skill's feedback steps file a public GitHub issue, so ask Mason first. Refresh them with `npx skills update` and review the diff in a pull request.
 
@@ -90,18 +94,10 @@ Floors, the shared palette, and anti-slop rules are in `ui-design-foundations`. 
 
 Agents share context through the channels below. Use the matching skill for details.
 
-- **Ledger** (`ai-ledger-handoff`): After each segment of work, append an entry to your own file, `ledger/<agent>_YYYY-MM-DD.md`, with Changed, Why, Decisions and Open / next. At the start of a session, or after an agent switch or lost context, read every file in `ledger/` from the last 3 days before working. If there are none, widen the window to 7 days, then 14.
-- **Process doc** (`docs/process/customer-lifecycle.md`): The end-to-end customer process, import through route. A change that adds, removes or renames a page in that process, or changes who may do a step or a rule, updates this file in the same pull request and adds a line to its "Changes to the process" table. `tests/processDoc.test.js` fails when its paths drift from the routes.
+- **Ledger** (`ai-ledger-handoff`): After each segment of work, append an entry to your own file, `ledger/<agent>_YYYY-MM-DD.md`, with Changed, Why, Decisions and Open / next. At the start of a session, or after an agent switch or lost context, read every file in `ledger/` from the last 3 days before working. If there are none, widen the window to 7 days, then 14. Keep each entry to about 10 lines: facts the next agent cannot get from the diff or git log, no code and no test output. Delete files older than 14 days in your pull request (git history keeps them), except a file this document cites.
+- **Process doc** (`docs/process/customer-lifecycle.md`): The end-to-end customer process, import through route. A change that adds, removes or renames a page in that process, or changes who may do a step or a rule, updates this file in the same pull request and adds a line to its "Changes to the process" table, which keeps the last 10 rows. `tests/processDoc.test.js` fails when its paths drift from the routes.
 - **Message channel** (`agent-message-bus`): Not used right now. It may become a future feature, so do not set up or post to a `messages` table unless Mason says to.
-- **Schema file** (`schema-snapshot`): Read the schema snapshot file before querying the live database. Run the script that generates it to refresh it.
-
-  - Folder: `docs/schemas` (placeholder)
-  - Script: `generate schema` (placeholder)
-
-  Both are placeholders. They may differ per project, so confirm them with Mason before relying on them.
-- **ERD** (`erd-sync`): A change that adds, drops or alters a table, column or foreign key updates every copy of the ERD in the same pull request.
-  - Run `pnpm erd` (it needs `TEST_DATABASE_URL`). `tests/schemaDocs.test.js` fails if `docs/architecture/database-erd.md` or `docs/architecture/RouteMaster-Database-Schema.md` drift from the migrations.
-  - Update the [FigJam copy](https://www.figma.com/board/PDGlQhPAX41nlZqXnY9Iop) and the "made on" date next to its link in `database-erd.md`. No test checks the board, so a session without Figma access records the gap in the ledger and the pull request instead of calling the sync done.
+- **Schema** (`erd-sync`): Read `docs/schemas/schema.md` for tables, columns and keys instead of querying the database or reading every migration. A change that adds, drops or alters a table, column or foreign key runs `pnpm schema` (it needs `TEST_DATABASE_URL`) and commits both files it writes: `schema.md` for agents and the Mermaid diagram in `docs/architecture/database-erd.md` for Mason. `tests/schemaDocs.test.js` fails if either drifts. There is no other copy of the diagram. This replaces the `schema-snapshot` skill's placeholders and the `erd-sync` step for hand-made boards.
 - **Migrations** (`migrate-both-databases`): Whenever a migration is added or pulled, or production is migrated, also migrate the test database, test database first.
   - Run `pnpm migrate:test` (it needs `TEST_DATABASE_URL` and refuses to run if that is `DATABASE_URL`). Run it again and expect "Nothing to apply to the test database."
   - `pnpm migrate` against `DATABASE_URL` stays a hand run that only Mason asks for. Render runs it at deploy.

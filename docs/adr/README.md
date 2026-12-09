@@ -1,5 +1,7 @@
 # Architecture Decision Records
 
+> **AI agents:** this page is a directory. Open only the links your current task needs, never all of them.
+
 One file per decision, numbered, named for the decision. Status is "Accepted" only when Mason answered the decision. "Proposed" means an open item remains, listed in the ADR. A later change supersedes an ADR. Accepted ADRs are not rewritten to hide the old decision.
 
 | ADR | Decision | Status |

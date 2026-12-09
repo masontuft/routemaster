@@ -1,5 +1,7 @@
 # Routemaster Docs
 
+> **AI agents:** this page is a directory. Open only the links your current task needs, never all of them.
+
 Routemaster is a server-rendered web app for service companies. It takes a customer spreadsheet to a timed route for the day: import customers, text each a personal link, collect the days they pick, book them and order the stops. These docs separate what is built from what is planned.
 
 **New here?** Read the [project summary](handoff/project-summary.md), look at the [wireframes](wireframes/README.md), then follow the [reviewer guide](handoff/reviewer-guide.md).
@@ -12,7 +14,7 @@ Routemaster is a server-rendered web app for service companies. It takes a custo
 | --- | --- |
 | [Project Summary](handoff/project-summary.md) | The problem, the flow, how it is built and the main risks |
 | [Reviewer Guide](handoff/reviewer-guide.md) | A ten-minute review path and the code worth reading |
-| [Next Steps](handoff/next-steps.md) | Remaining work in order |
+| [Next Steps](handoff/next-steps.md) | What is waiting on Mason |
 
 ### Design and Process
 
@@ -30,9 +32,17 @@ Routemaster is a server-rendered web app for service companies. It takes a custo
 | [Data Flow](architecture/data-flow.md) | How a season, a request and an import move through the app |
 | [Deployment](architecture/deployment.md) | Hosting on Render and Supabase |
 | [Database ERD](architecture/database-erd.md) | Entity relationship diagram made from the migrations |
-| [Database Schema](architecture/RouteMaster-Database-Schema.md) | Tables and columns |
+| [Database Schema](schemas/schema.md) | Tables and columns |
 | [Diagrams](architecture/diagrams/README.md) | Where each diagram lives |
-| [Architecture Summary](../ARCHITECTURE.md) | The decisions on one page |
+| [Architecture Summary](ARCHITECTURE.md) | The decisions on one page |
+
+### Project Records
+
+| Document | What It Covers |
+| --- | --- |
+| [Changelog](CHANGELOG.md) | What changed |
+| [Contributing](CONTRIBUTING.md) | Branches, commits and the pull request checklist |
+| [Security Policy](SECURITY.md) | How to report a vulnerability |
 
 ### Decision Records
 
