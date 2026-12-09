@@ -1,6 +1,6 @@
 // Reads the shape of a schema and draws it as a Mermaid entity relationship diagram. The diagram in
-// docs/architecture/database-erd.md is made by this code from the migrations, and tests/schemaDocs.test.js fails
-// when the two drift apart, so the picture cannot go stale quietly. Run `pnpm erd` to rewrite it.
+// docs/architecture/database-erd.md (for people) and the text in docs/schemas/schema.md (for AI agents) are made
+// by this code from the migrations. tests/schemaDocs.test.js fails when either drifts. Run `pnpm schema`.
 
 // Tables with no relationship to another table are left out, so bookkeeping tables such as
 // `schema_migrations` do not clutter the picture.
@@ -19,11 +19,16 @@ const CONSTRAINTS_SQL = `
            (SELECT array_agg(attribute.attname::text ORDER BY key.position)
               FROM unnest(con.conkey) WITH ORDINALITY AS key(number, position)
               JOIN pg_attribute AS attribute ON attribute.attrelid = con.conrelid AND attribute.attnum = key.number
-           ) AS columns
+           ) AS columns,
+           (SELECT array_agg(attribute.attname::text ORDER BY key.position)
+              FROM unnest(con.confkey) WITH ORDINALITY AS key(number, position)
+              JOIN pg_attribute AS attribute ON attribute.attrelid = con.confrelid AND attribute.attnum = key.number
+           ) AS parent_columns
     FROM pg_constraint AS con
     WHERE con.connamespace = current_schema()::regnamespace AND con.contype IN ('p', 'u', 'f')`;
 
-// Returns { columns: [{ table, name, type, nullable }], constraints: [{ kind, child, parent, columns }] }.
+// Returns { columns: [{ table, name, type, nullable }],
+//           constraints: [{ kind, child, parent, columns, parentColumns }] }.
 // Works on the schema the pool's search_path points at.
 export async function readSchema(pool) {
     const columns = await pool.query(COLUMNS_SQL);
@@ -39,7 +44,13 @@ export async function readSchema(pool) {
             };
         }),
         constraints: constraints.rows.map((row) => {
-            return { kind: row.kind, child: row.child, parent: row.parent, columns: row.columns };
+            return {
+                kind: row.kind,
+                child: row.child,
+                parent: row.parent,
+                columns: row.columns,
+                parentColumns: row.parent_columns,
+            };
         }),
     };
 }
@@ -156,6 +167,72 @@ export function buildMermaid(schema) {
     }
 
     return lines.join("\n");
+}
+
+// One table as one line: every column with its type, then its keys. "?" marks a column that can be null.
+function tableLine(table, schema) {
+    const constraints = schema.constraints.filter((constraint) => {
+        return constraint.child === table;
+    });
+
+    const columns = schema.columns.filter((column) => {
+        return column.table === table;
+    }).map((column) => {
+        const parts = [`${column.name} ${column.type}${column.nullable ? "?" : ""}`];
+
+        // A fixed order, PK then UNIQUE then FK, because the database returns the constraints in no set order.
+        const own = constraints.filter((constraint) => {
+            return constraint.columns.length === 1 && constraint.columns[0] === column.name;
+        });
+
+        if (own.some((constraint) => {
+            return constraint.kind === "p";
+        })) {
+            parts.push("PK");
+        }
+        if (own.some((constraint) => {
+            return constraint.kind === "u";
+        })) {
+            parts.push("UNIQUE");
+        }
+        parts.push(...own.filter((constraint) => {
+            return constraint.kind === "f";
+        }).map((constraint) => {
+            return `-> ${constraint.parent}.${constraint.parentColumns[0]}`;
+        }).sort(compareText));
+
+        return parts.join(" ");
+    });
+
+    const names = { p: "PK", u: "UNIQUE", f: "FK" };
+    const composite = constraints.filter((constraint) => {
+        return constraint.columns.length > 1;
+    }).map((constraint) => {
+        const target = constraint.kind === "f" ? ` -> ${constraint.parent}(${constraint.parentColumns.join(", ")})` : "";
+        return `${names[constraint.kind]}(${constraint.columns.join(", ")})${target}`;
+    }).sort(compareText);
+
+    return `- **${table}**: ${[...columns, ...composite].join("; ")}`;
+}
+
+// The whole Markdown file agents read: every table, including the ones the diagram leaves out.
+export function buildSchemaText(schema) {
+    const tables = [...new Set(schema.columns.map((column) => {
+        return column.table;
+    }))].sort(compareText);
+
+    const lines = [
+        "# Database Schema",
+        "",
+        "Made from the migrations by `pnpm schema`. Do not edit it by hand.",
+        "`?` means the column can be null. `->` is a foreign key. Defaults, checks and indexes are only in `migrations/`.",
+        "",
+        ...tables.map((table) => {
+            return tableLine(table, schema);
+        }),
+    ];
+
+    return `${lines.join("\n")}\n`;
 }
 
 export const ERD_START = "<!-- erd:start -->";

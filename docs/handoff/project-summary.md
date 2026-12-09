@@ -23,10 +23,10 @@ Owner, dispatcher and customer roles; password reset and staff invitations by em
 
 | Topic | Summary |
 | --- | --- |
-| Stack | Node 24, Express, EJS, PostgreSQL, native CSS, no build step ([architecture](../../ARCHITECTURE.md)) |
+| Stack | Node 24, Express, EJS, PostgreSQL, native CSS, no build step ([architecture](../ARCHITECTURE.md)) |
 | Pattern | MVC with thin routes ([ADR 0004](../adr/0004-mvc-app-pattern.md)) |
 | Database | 36 numbered SQL migrations ([ERD](../architecture/database-erd.md)) |
-| Testing | 835 passing tests on 2026-12-07, with CI on every pull request ([test plan](../qa/test-plan.md)) |
+| Testing | `node:test` suite, with CI on every pull request ([test plan](../qa/test-plan.md)) |
 | Security | Sessions, CSRF, role checks, parameterized queries, rate limits ([assessment](../security/security-assessment.md)) |
 | Hosting | One Render web service with Supabase PostgreSQL ([deployment](../architecture/deployment.md)) |
 

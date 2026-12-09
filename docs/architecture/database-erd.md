@@ -1,6 +1,6 @@
 # Database ERD
 
-The entity relationship diagram for the Postgres schema. Each box is a table with its key columns only: the primary key (PK) and the foreign keys (FK). Every column, with its type, is in the [schema reference](RouteMaster-Database-Schema.md).
+The entity relationship diagram for the Postgres schema. Each box is a table with its key columns only: the primary key (PK) and the foreign keys (FK). Every column, with its type, is in the [schema text](../schemas/schema.md).
 
 A line is a foreign key, labelled with the column that holds it. Reading the ends of a line:
 
@@ -15,9 +15,7 @@ Tables with no relationship to another table (`schema_migrations`, `session`) ar
 
 ## Keeping it current
 
-The diagram below is made from the migrations by `src/db/erd.js`, not drawn by hand. After you add a migration, run `pnpm erd` to rewrite it. `tests/schemaDocs.test.js` fails if the diagram, or the column lists in the schema reference, no longer match the migrations. `pnpm erd` needs `TEST_DATABASE_URL`, the same database the tests use.
-
-A FigJam copy of this diagram is at [Routemaster database ERD (from migrations)](https://www.figma.com/board/PDGlQhPAX41nlZqXnY9Iop), brought in step with the diagram text below on 2026-11-23. It is a copy: nothing updates it, and no test checks it. After the diagram changes, update the board by following the `erd-sync` skill (`skills/erd-sync/SKILL.md`).
+The diagram below is made from the migrations, not drawn by hand. After you add a migration, run `pnpm schema` (it needs `TEST_DATABASE_URL`). It rewrites this diagram and the [schema text](../schemas/schema.md), and `tests/schemaDocs.test.js` fails if either is out of date.
 
 <!-- erd:start -->
 ```mermaid

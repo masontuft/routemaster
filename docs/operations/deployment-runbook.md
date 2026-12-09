@@ -1,6 +1,6 @@
 # Deployment Runbook
 
-Mason reported on 2026-11-02 that Supabase is set up, `pnpm migrate` has been run, and the Render web service is deployed. `/health` responds through the Supabase session pooler. No URL or service name is recorded here. The steps below are how that deploy was prepared.
+The current state of the deploy is in [deployment](../architecture/deployment.md). The steps below are how it was prepared.
 
 ## Before the first deploy (Mason)
 

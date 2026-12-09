@@ -1,6 +1,6 @@
 # Contributing
 
-Agent rules live in [AGENTS.md](AGENTS.md). Humans follow the same workflow.
+Agent rules live in [AGENTS.md](../AGENTS.md). Humans follow the same workflow.
 
 ## Branches
 
@@ -12,7 +12,7 @@ Write a short imperative summary line, such as "Add login route". Add a body onl
 
 ## Local setup
 
-Node 24 and pnpm. See [local development](docs/setup/local-development.md). Use pnpm, never npm.
+Node 24 and pnpm. See [local development](setup/local-development.md). Use pnpm, never npm.
 
 ## Pull request checklist
 
@@ -25,7 +25,7 @@ Node 24 and pnpm. See [local development](docs/setup/local-development.md). Use 
 
 ## Style
 
-Follow the [coding-style-preferences skill](skills/coding-style-preferences/SKILL.md). The project uses plain JavaScript as ES modules.
+Follow the [coding-style-preferences skill](../skills/coding-style-preferences/SKILL.md). The project uses plain JavaScript as ES modules.
 
 ## Real data
 

@@ -1,23 +1,12 @@
 # Roadmap
 
-Work is grouped by how close it is, not by date. Nothing here has a deadline, and nothing outside "Built recently" is a commitment.
+Work is grouped by how close it is, not by date. Nothing here has a deadline, and nothing here is a commitment. What is already built is in the [changelog](../CHANGELOG.md).
 
 - **Now:** being built, or the next thing to pick up.
 - **Next:** wanted, not started.
 - **Later:** optional, or waiting on a decision or on another app.
 
 Routemaster is a partner app to Sprinkler Messenger. Messenger sends the texts, from the owner's own phone, and Routemaster holds the customers, links and requests. Items below that touch sending are placed with that in mind.
-
-## Built recently
-
-"Built" means merged into the main branch. Leads and the person name rules have ADRs that stay Proposed until they are checked on the live database, so they are built but not yet proven in use.
-
-- Leads for visitors who match no customer ([ADR 0017](../adr/0017-leads-for-unmatched-visitors.md)): one lead per person, converted when staff match them, deleted with their customer.
-- Rebooking last season's customers ([ADR 0014](../adr/0014-rebooking-and-tentative-bookings.md)): a list of customers served in an earlier year who have not booked this year, links for just those customers (for one area or all areas), and, as an owner option, booking unconfirmed customers as tentative. See [the process doc](../process/customer-lifecycle.md).
-- Person name rules ([ADR 0016](../adr/0016-person-name-rules.md)): joint names are handled automatically; a "last, first" order, a business, a rental or a one-word name are flagged for staff at import.
-- Sending customer links in bulk through Sprinkler Messenger ([ADR 0015](../adr/0015-messenger-handoff-api.md), [spec](../integrations/sprinkler-messenger.md)): staff stage a batch in Routemaster, the Messenger app opens the link, shows the count and an editable message, and texts one customer at a time (the dispatcher taps Send for each, an iOS rule), then reports who was texted back. Routemaster is the record of who was texted. Shipped and tested in production (Mason, 2026-11-18).
-- App email through Resend: password resets and staff invitations use separate sending keys. An owner invites staff from `/admin/users/invite`; the invitee sets a password from a seven-day link that expires after use. Configure the sender and keys in the environment. Email-change confirmation remains on the roadmap.
-- Bulk customer links by area, and import from a public Google Sheet link ([ADR 0009](../adr/0009-spreadsheet-import-and-sync.md)).
 
 ## Now
 
@@ -41,6 +30,7 @@ Routemaster is a partner app to Sprinkler Messenger. Messenger sends the texts, 
 - Universal links and App Links for Messenger on `https://routemaster-8w24.onrender.com/m/<token>`, with a web page when the app is not installed. Needs `apple-app-site-association` and `assetlinks.json` on the Routemaster host and a new Messenger native build.
 - Fix a flagged name in the import preview. Option, not a commitment. Today a flagged row is skipped, the preview lists its row number and reason, and the owner fixes the cell in the Google Sheet and runs the import again (safe to repeat, since jobs already on file are skipped). Fixing in the preview would let the owner type the right name there instead. The catch: a sheet row has no stable id ([ADR 0009](../adr/0009-spreadsheet-import-and-sync.md)), and each import step downloads the sheet again and carries only the sheet id, so a fix keyed by row number breaks when someone inserts a row, and the sheet stays unchanged so the next import flags the row again. It needs a saved list of fixes, matched to rows some other way (for example by the row's name, phone and street), that the plan hash also covers. Worth building only if the owner finds switching between the sheet and the app too slow. TODO (Mason): how a fix is matched to its row, and whether it should also be written back to the sheet.
 - Import of expenses, mileage and compressor schedule tabs.
+- Import follow-ups: a picker for distinct status values, showing imported amounts, and undoing an import batch. Update [ADR 0009](../adr/0009-spreadsheet-import-and-sync.md) when a choice changes its design.
 - Export to `.xlsx`, then two-way spreadsheet sync via an admin button (needs Google OAuth or a service account).
 - An instructor-hosted database as an optional target for server agents.
 - Technician logins. Planned, not a commitment. See [Technician Logins](#technician-logins).

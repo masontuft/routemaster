@@ -4,12 +4,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { testDb } from "./helpers/db.js";
-import { buildMermaid, readDiagramBlock, readSchema, writeDiagramBlock } from "../src/db/erd.js";
+import { buildMermaid, buildSchemaText, readDiagramBlock, readSchema, writeDiagramBlock } from "../src/db/erd.js";
 
-// The schema docs must say what the migrations build. Two checks: the column lists in the schema reference, and the
+// The schema docs must say what the migrations build. Two checks: the text in docs/schemas/schema.md, and the
 // diagram in database-erd.md. When one fails, the schema changed and the doc did not.
 
-const docs = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "docs", "architecture");
+const docs = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "docs");
 const db = testDb("schemadocs");
 
 before(() => {
@@ -77,79 +77,54 @@ test("the diagram block is read from, and written between, the markers", () => {
 });
 
 test("database-erd.md shows the schema the migrations build", async () => {
-    const page = fs.readFileSync(path.join(docs, "database-erd.md"), "utf8");
+    const page = fs.readFileSync(path.join(docs, "architecture", "database-erd.md"), "utf8");
     const expected = buildMermaid(await readSchema(db.pool));
 
     assert.strictEqual(
         readDiagramBlock(page),
         expected,
-        "database-erd.md is out of date with the migrations. Run `pnpm erd` and commit the result.",
+        "database-erd.md is out of date with the migrations. Run `pnpm schema` and commit the result.",
     );
 });
 
-// Reads `## Table \`name\`` sections and their `| \`column\` | \`type\` | constraints |` rows.
-function documentedColumns() {
-    const tables = new Map();
-    let current = null;
+test("schema.md shows the schema the migrations build", async () => {
+    const page = fs.readFileSync(path.join(docs, "schemas", "schema.md"), "utf8");
 
-    for (const line of fs.readFileSync(path.join(docs, "RouteMaster-Database-Schema.md"), "utf8").split("\n")) {
-        const table = /^## Table `([^`]+)`/.exec(line);
-        if (table) {
-            current = new Map();
-            tables.set(table[1], current);
-            continue;
-        }
+    assert.strictEqual(
+        page,
+        buildSchemaText(await readSchema(db.pool)),
+        "schema.md is out of date with the migrations. Run `pnpm schema` and commit the result.",
+    );
+});
 
-        const row = /^\| `([^`]+)` \| `([^`]+)` \|(.*)\|$/.exec(line);
-        if (current && row) {
-            current.set(row[1], { type: row[2], nullable: /Nullable/.test(row[3]) });
-        }
-    }
+test("the schema text lists every table, with nullability, single keys and composite keys", () => {
+    const text = buildSchemaText({
+        columns: [
+            column("parent", "id"),
+            column("child", "parent_id", true),
+            column("child", "name", false, "text"),
+        ],
+        constraints: [
+            { kind: "p", child: "parent", parent: null, columns: ["id"] },
+            { kind: "f", child: "child", parent: "parent", columns: ["parent_id"], parentColumns: ["id"] },
+            { kind: "u", child: "child", parent: null, columns: ["parent_id", "name"] },
+        ],
+    });
 
-    return tables;
-}
+    assert.ok(text.includes("- **child**: parent_id int4? -> parent.id; name text; UNIQUE(parent_id, name)\n"));
+    assert.ok(text.includes("- **parent**: id int4 PK\n"));
+});
 
-test("the schema reference lists every table and column with its type and nullability", async () => {
-    const schema = await readSchema(db.pool);
-    const documented = documentedColumns();
-    const problems = [];
+test("the schema text does not depend on the order the database returned the keys in", () => {
+    const constraints = [
+        { kind: "u", child: "customers", parent: null, columns: ["user_id"] },
+        { kind: "f", child: "customers", parent: "users", columns: ["user_id"], parentColumns: ["id"] },
+    ];
+    const columns = [column("customers", "user_id", true)];
+    const text = buildSchemaText({ columns, constraints });
 
-    const actual = new Map();
-    for (const entry of schema.columns) {
-        const columns = actual.get(entry.table) ?? new Map();
-        columns.set(entry.name, entry);
-        actual.set(entry.table, columns);
-    }
-
-    for (const [table, columns] of actual) {
-        if (documented.has(table) === false) {
-            problems.push(`table ${table} is missing from the schema reference`);
-            continue;
-        }
-
-        for (const [name, entry] of columns) {
-            const found = documented.get(table).get(name);
-            if (found === undefined) {
-                problems.push(`${table}.${name} is missing from the schema reference`);
-            } else if (found.type !== entry.type || found.nullable !== entry.nullable) {
-                problems.push(`${table}.${name} differs: the database has ${entry.type}${entry.nullable ? " nullable" : ""}`);
-            }
-        }
-
-        for (const name of documented.get(table).keys()) {
-            if (columns.has(name) === false) {
-                problems.push(`${table}.${name} is in the schema reference but not in the database`);
-            }
-        }
-    }
-
-    for (const table of documented.keys()) {
-        if (actual.has(table) === false) {
-            problems.push(`table ${table} is in the schema reference but not in the database`);
-        }
-    }
-
-    assert.deepStrictEqual(problems, [], "RouteMaster-Database-Schema.md is out of date with the migrations.");
+    assert.ok(text.includes("- **customers**: user_id int4? UNIQUE -> users.id\n"));
+    assert.strictEqual(buildSchemaText({ columns, constraints: [...constraints].reverse() }), text);
 });
 
 test("the diagram does not depend on the order the database returned the keys in", () => {

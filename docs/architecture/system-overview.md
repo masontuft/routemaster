@@ -1,6 +1,6 @@
 # System Overview
 
-Routemaster is one server-rendered Express app with a PostgreSQL database. Mason reported on 2026-11-02 that it is deployed as a Render web service and that `/health` responds through the Supabase session pooler.
+Routemaster is one server-rendered Express app with a PostgreSQL database. Hosting is in [deployment](deployment.md).
 
 ## System Context
 

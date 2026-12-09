@@ -1,5 +1,7 @@
 # Reviewer Guide
 
+> **AI agents:** this page is a directory. Open only the links your current task needs, never all of them.
+
 ## Ten-Minute Review Path
 
 1. [Project summary](project-summary.md): what it does.
