@@ -1,4 +1,8 @@
 <%- include("../partials/head") %>
 <h1>Link Not Valid</h1>
-<p>This link has expired or is not valid. Please contact us for a new one, or <a href="<%= locals.base %>/schedule">schedule here</a>.</p>
+<% if (locals.base) { %>
+    <p>This link has expired or is not valid. Please contact us for a new one, or <a href="<%= locals.base %>/schedule">schedule here</a>.</p>
+<% } else { %>
+    <p>This link has expired or is not valid. Please contact your service company for a new one, or <a href="/">find your company</a>.</p>
+<% } %>
 <%- include("../partials/foot") %>

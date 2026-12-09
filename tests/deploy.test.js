@@ -6,6 +6,7 @@ import session from "express-session";
 import createApp from "../src/app.js";
 import { createPool, createStartupPool, CONNECTION_TIMEOUT_MS } from "../src/db/pool.js";
 import { DEFAULT_DB_POOL_MAX, databasePoolMax, missingEnvVariables, sessionSecretProblem } from "../src/utils/env.js";
+import { noDb } from "./helpers/noDb.js";
 
 function silence() {}
 
@@ -118,7 +119,7 @@ test("the session secret check only bites in production", () => {
 });
 
 test("responses carry security headers and the dev script carries the matching nonce", async () => {
-    const app = createApp({ sessionSecret: "test-secret", devReload: true });
+    const app = createApp({ ...noDb(), sessionSecret: "test-secret", devReload: true });
     const res = await request(app).get("/");
     const csp = res.headers["content-security-policy"];
 
@@ -140,7 +141,7 @@ test("HSTS is sent only in production", async () => {
     const original = process.env.NODE_ENV;
     try {
         process.env.NODE_ENV = "production";
-        const res = await request(createApp({ sessionSecret: "test-secret" })).get("/");
+        const res = await request(createApp({ ...noDb(), sessionSecret: "test-secret" })).get("/");
         assert.match(res.headers["strict-transport-security"], /max-age=\d+/);
         assert.doesNotMatch(res.text, /id="dev-reload"/);
     } finally {

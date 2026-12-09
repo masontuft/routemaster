@@ -7,6 +7,7 @@ import express from "express";
 import ejs from "ejs";
 import createApp from "../src/app.js";
 import errorHandler from "../src/middleware/errorHandler.js";
+import { noDb } from "./helpers/noDb.js";
 
 const headTemplate = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "views", "partials", "head.ejs");
 
@@ -67,9 +68,10 @@ test("workflow links discard invalid area and date context and preserve the all-
 });
 
 test("GET / renders the home page", async () => {
-    const res = await request(createApp({ sessionSecret: "test-secret" })).get("/");
+    const res = await request(createApp({ sessionSecret: "test-secret", ...noDb() })).get("/");
     assert.strictEqual(res.status, 200);
-    assert.match(res.text, /<h1 id="hero-title">Schedule Your Service<\/h1>/);
+    assert.match(res.text, /<h1 id="hero-title">Find Your Service Company<\/h1>/);
+    assert.match(res.text, /No companies are listed yet/);
 });
 
 test("GET /health returns 200", async () => {
@@ -79,14 +81,14 @@ test("GET /health returns 200", async () => {
 });
 
 test("pages include the reload script when devReload is on", async () => {
-    const res = await request(createApp({ sessionSecret: "test-secret", devReload: true })).get("/");
+    const res = await request(createApp({ ...noDb(), sessionSecret: "test-secret", devReload: true })).get("/");
     assert.strictEqual(res.status, 200);
     assert.match(res.text, /id="dev-reload"/);
     assert.match(res.text, /\/__dev\/boot/);
 });
 
 test("pages omit the reload script when devReload is off", async () => {
-    const res = await request(createApp({ sessionSecret: "test-secret", devReload: false })).get("/");
+    const res = await request(createApp({ ...noDb(), sessionSecret: "test-secret", devReload: false })).get("/");
     assert.strictEqual(res.status, 200);
     assert.doesNotMatch(res.text, /id="dev-reload"/);
 });
@@ -112,7 +114,7 @@ test("pages omit the reload script when NODE_ENV is a production-like value", as
     try {
         for (const value of ["production", "Production", "PRODUCTION", " production "]) {
             process.env.NODE_ENV = value;
-            const res = await request(createApp({ sessionSecret: "test-secret" })).get("/");
+            const res = await request(createApp({ ...noDb(), sessionSecret: "test-secret" })).get("/");
             assert.strictEqual(res.status, 200, value);
             assert.doesNotMatch(res.text, /id="dev-reload"/, value);
         }
@@ -130,7 +132,7 @@ test("pages include the reload script when NODE_ENV is not production", async ()
     const hadKey = Object.hasOwn(process.env, "NODE_ENV");
     try {
         process.env.NODE_ENV = "development";
-        const res = await request(createApp({ sessionSecret: "test-secret" })).get("/");
+        const res = await request(createApp({ ...noDb(), sessionSecret: "test-secret" })).get("/");
         assert.strictEqual(res.status, 200);
         assert.match(res.text, /id="dev-reload"/);
     } finally {

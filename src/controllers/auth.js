@@ -45,9 +45,11 @@ export async function register(req, res) {
             req.session.user = {
                 id: user.id, email: user.email, role: user.role, displayName: user.email, companyId: user.companyId,
             };
+            // Looked up from the new account: a form posted to the bare /register has no req.company.
+            const home = companyHomePath(await Company.findById(req.app.locals.db, user.companyId));
             return withUserPostHogContext(user, () => {
                 posthog?.capture({ event: "account_registered" });
-                return res.redirect(companyHomePath(req.company));
+                return res.redirect(home);
             });
         }
 

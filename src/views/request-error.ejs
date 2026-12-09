@@ -5,8 +5,10 @@
     <p><%= message %></p>
     <p class="actions">
         <a href="<%= locals.base || "/" %>">Back to Home</a>
-        <a href="<%= locals.base %>/services">Services</a>
-        <a href="<%= locals.base %>/contact">Contact</a>
+        <% if (locals.base) { %>
+            <a href="<%= locals.base %>/services">Services</a>
+            <a href="<%= locals.base %>/contact">Contact</a>
+        <% } %>
     </p>
 </section>
 <%- include("partials/foot") %>

@@ -20,10 +20,10 @@ export function publicCompanyId(req) {
     return req.company?.id ?? DEFAULT_COMPANY_ID;
 }
 
-// The prefix of a company's public pages, "" for the first company's bare pages. Used for links in a page that is not
-// itself under /w/<slug>, such as a logged-in staff page or an expired link.
+// The prefix of a company's public pages, "" when there is no company. Used for links in a page that is not itself
+// under /w/<slug>, such as a logged-in staff page or an expired link. The first company is no different here.
 export function basePathFor(company) {
-    return !company || company.id === DEFAULT_COMPANY_ID ? "" : `/w/${company.slug}`;
+    return company ? `/w/${company.slug}` : "";
 }
 
 // Where a user lands after logging in or registering: their company's home page.

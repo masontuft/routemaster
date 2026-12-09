@@ -27,9 +27,11 @@
             const inAdmin = adminLinks.some(([path]) => cur(path));
         %>
         <nav aria-label="Main">
-            <a href="<%= base %>/services"<%- cur(base + "/services") %>>Services</a>
-            <a href="<%= base %>/reviews"<%- cur(base + "/reviews") %>>Reviews</a>
-            <a href="<%= base %>/contact"<%- cur(base + "/contact") %>>Contact</a>
+            <% if (base) { %>
+                <a href="<%= base %>/services"<%- cur(base + "/services") %>>Services</a>
+                <a href="<%= base %>/reviews"<%- cur(base + "/reviews") %>>Reviews</a>
+                <a href="<%= base %>/contact"<%- cur(base + "/contact") %>>Contact</a>
+            <% } %>
             <% if (locals.user) { %>
                 <% if (locals.user.role === "customer") { %><a href="/requests"<%- cur("/requests") %>>My Requests</a><% } %>
                 <% if (["owner", "dispatcher"].includes(locals.user.role)) { %><a href="/staff"<%- cur("/staff") %>>Staff</a><% } %>
@@ -55,7 +57,7 @@
                 </details>
             <% } else { %>
                 <a href="/login"<%- cur("/login") %>>Log In</a>
-                <a href="/register"<%- cur("/register") %>>Create Account</a>
+                <% if (base) { %><a href="<%= base %>/register"<%- cur(base + "/register") %>>Create Account</a><% } %>
             <% } %>
         </nav>
     </header>

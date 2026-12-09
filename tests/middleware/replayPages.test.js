@@ -8,6 +8,7 @@ import request from "supertest";
 import createApp from "../../src/app.js";
 import { replayConfig } from "../../src/config/replay.js";
 import { RECORDED_VIEWS, isRecorded } from "../../src/middleware/replayPages.js";
+import { noDb } from "../helpers/noDb.js";
 
 const views = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "src", "views");
 const replay = replayConfig({ POSTHOG_PROJECT_TOKEN: "phc_test", POSTHOG_HOST: "https://us.i.posthog.com" });
@@ -97,7 +98,7 @@ test("the script is added only to a recorded page with replay configured", async
 });
 
 test("a real request for a listed page carries the script and an unlisted page does not", async () => {
-    const app = createApp({ sessionSecret: "test-secret", replay });
+    const app = createApp({ ...noDb(), sessionSecret: "test-secret", replay });
 
     assert.match((await request(app).get("/")).text, /\/js\/replay\.js/);
 

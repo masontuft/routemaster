@@ -107,6 +107,21 @@ body.marketing .lead {
     margin-block-start: 0;
 }
 
+/* The whole tile is the link on the company directory. */
+.bento.directory > li {
+    padding: 0;
+}
+
+.directory h2 {
+    margin: 0;
+}
+
+.directory a {
+    display: block;
+    padding: var(--space-6);
+    border-radius: inherit;
+}
+
 .bento .price {
     font-size: var(--text-xl);
     font-weight: var(--weight-strong);
@@ -121,15 +136,15 @@ body.marketing .lead {
         grid-column: span 3;
     }
 
-    .bento:not(.services) > li:first-child {
+    .bento:not(.services, .directory) > li:first-child {
         grid-column: span 4;
     }
 
-    .bento:not(.services) > li:nth-child(2) {
+    .bento:not(.services, .directory) > li:nth-child(2) {
         grid-column: span 2;
     }
 
-    .bento:not(.services) > li:nth-child(3):last-child {
+    .bento:not(.services, .directory) > li:nth-child(3):last-child {
         grid-column: span 6;
     }
 }

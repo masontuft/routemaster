@@ -10,6 +10,12 @@ export async function findBySlug(pool, slug) {
     return rows[0] ?? null;
 }
 
+// Every company, for the public directory at /. Only what the page shows.
+export async function listForDirectory(pool) {
+    const { rows } = await pool.query("SELECT name, slug FROM companies ORDER BY lower(name), id");
+    return rows;
+}
+
 export async function findById(pool, id) {
     const { rows } = await pool.query("SELECT id, name, slug, phone FROM companies WHERE id = $1", [id]);
     return rows[0] ?? null;
