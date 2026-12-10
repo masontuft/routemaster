@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import { setupExpressErrorHandler, setupExpressRequestContext } from "posthog-node";
 import routes from "./routes/index.js";
+import oldAddressRoutes from "./routes/oldAddresses.js";
 import authRoutes from "./routes/auth.js";
 import staffInvitationRoutes from "./routes/staffInvitation.js";
 import requestRoutes from "./routes/requests.js";
@@ -147,6 +148,8 @@ export default function createApp({
         next();
     });
     app.use(publicContext);
+    // Before the routers below, which still hold the form posts for these paths.
+    app.use(oldAddressRoutes);
     app.use(routes);
     const limit = rateLimit({ windowMs: 15 * 60 * 1000, max: rateLimitMax });
     const passwordReset = createPasswordResetController({

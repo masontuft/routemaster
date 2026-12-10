@@ -11,6 +11,9 @@ import * as Review from "../src/models/review.js";
 import * as ServiceRequest from "../src/models/serviceRequest.js";
 import { hashPassword } from "../src/utils/password.js";
 
+// The first company's public pages. The bare addresses redirect here.
+const TUFT = "/w/tuft-sprinkler-blowouts";
+
 const db = testDb("reviews");
 const pool = db.pool;
 let app;
@@ -134,7 +137,7 @@ test("the public page shows abbreviated names, escapes text, and omits hidden re
     await Review.save(pool, { requestId: bo.id, customerId: bo.customerId, rating: 3, body: "Rude words" });
     await pool.query("UPDATE reviews SET hidden = TRUE WHERE customer_id = $1", [bo.customerId]);
 
-    const page = await request(server).get("/reviews");
+    const page = await request(server).get(`${TUFT}/reviews`);
     assert.strictEqual(page.status, 200);
     assert.match(page.text, /Ann L\./);
     assert.doesNotMatch(page.text, /Ann Lee/);
@@ -166,10 +169,10 @@ test("a dispatcher hides and restores a review, but only an owner can delete one
     assert.match((await dispatcher.get("/staff/reviews")).text, /Ann Lee/);
     const hide = await post(dispatcher, "/staff/reviews", `/staff/reviews/${reviewId}/hide`, {});
     assert.strictEqual(hide.status, 302);
-    assert.doesNotMatch((await request(server).get("/reviews")).text, /Ann L\./);
+    assert.doesNotMatch((await request(server).get(`${TUFT}/reviews`)).text, /Ann L\./);
 
     await post(dispatcher, "/staff/reviews", `/staff/reviews/${reviewId}/restore`, {});
-    assert.match((await request(server).get("/reviews")).text, /Ann L\./);
+    assert.match((await request(server).get(`${TUFT}/reviews`)).text, /Ann L\./);
 
     const denied = await post(dispatcher, "/staff/reviews", `/staff/reviews/${reviewId}/delete`, {});
     assert.strictEqual(denied.status, 403);

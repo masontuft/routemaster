@@ -8,6 +8,9 @@ import * as User from "../src/models/user.js";
 import * as ContactMessage from "../src/models/contactMessage.js";
 import { hashPassword } from "../src/utils/password.js";
 
+// The first company's public pages. The bare addresses redirect here.
+const TUFT = "/w/tuft-sprinkler-blowouts";
+
 const db = testDb("contact");
 const pool = db.pool;
 let app;
@@ -48,7 +51,7 @@ const GOOD = { name: "Cy Doe", email: "Cy@Example.com", phone: "208-555-0303", m
 
 test("the contact form saves a message for a visitor", async () => {
     const visitor = request.agent(server);
-    const sent = await post(visitor, "/contact", "/contact", GOOD);
+    const sent = await post(visitor, `${TUFT}/contact`, "/contact", GOOD);
     assert.strictEqual(sent.status, 200);
     assert.match(sent.text, /Message Sent/);
 
@@ -69,7 +72,7 @@ test("the contact form rejects bad input and a missing CSRF token", async () => 
     ];
 
     for (const [fields, message] of cases) {
-        const res = await post(visitor, "/contact", "/contact", fields);
+        const res = await post(visitor, `${TUFT}/contact`, "/contact", fields);
         assert.strictEqual(res.status, 400);
         assert.match(res.text, message);
     }
@@ -87,7 +90,7 @@ test("the contact form is rate limited", async () => {
     const statuses = [];
 
     for (let i = 0; i < 3; i++) {
-        statuses.push((await post(visitor, "/contact", "/contact", GOOD)).status);
+        statuses.push((await post(visitor, `${TUFT}/contact`, "/contact", GOOD)).status);
     }
 
     assert.deepStrictEqual(statuses, [200, 200, 429]);

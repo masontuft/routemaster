@@ -70,7 +70,7 @@ export async function submitDate(req, res) {
     }
 
     // No match: the visitor becomes a lead, and asking again reuses that lead instead of copying their details.
-    // The bare /schedule takes requests for the first company, and /w/<slug>/schedule for that company.
+    // /w/<slug>/schedule takes requests for that company, and a post to the bare /schedule for the first.
     const match = await Customer.findByContact(db, companyId, contact);
     const leadId = match ? null : await Lead.findOrCreate(db, companyId, contact);
     await ServiceRequest.create(db, companyId, {

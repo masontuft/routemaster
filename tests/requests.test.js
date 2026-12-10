@@ -11,6 +11,9 @@ import * as Area from "../src/models/area.js";
 import * as AccessLink from "../src/models/accessLink.js";
 import { hashPassword } from "../src/utils/password.js";
 
+// The first company's public pages. The bare addresses redirect here.
+const TUFT = "/w/tuft-sprinkler-blowouts";
+
 const db = testDb("flows");
 const pool = db.pool;
 let app;
@@ -192,11 +195,11 @@ test("a user with no password cannot log in with an empty or any password", asyn
 test("the generic link matches an existing customer and creates a Requested request for them", async () => {
     const ann = await customerWithProperty();
     const agent = request.agent(server);
-    const identify = await post(agent, "/schedule", "/schedule",
+    const identify = await post(agent, `${TUFT}/schedule`, "/schedule",
         { name: "ann LEE", phone: "(208) 555-0101", address: "12 oak st" });
     assert.strictEqual(identify.headers.location, "/schedule/date");
 
-    const done = await post(agent, "/schedule/date", "/schedule/date", { serviceTypeId: 1, preferredDate: FUTURE });
+    const done = await post(agent, `${TUFT}/schedule/date`, "/schedule/date", { serviceTypeId: 1, preferredDate: FUTURE });
     assert.strictEqual(done.headers.location, "/schedule/thanks");
 
     const { rows } = await pool.query(
@@ -207,8 +210,8 @@ test("the generic link matches an existing customer and creates a Requested requ
 
 test("the generic link with no match makes a Needs Review request with the typed details and no customer", async () => {
     const agent = request.agent(server);
-    await post(agent, "/schedule", "/schedule", { name: "Nobody Here", phone: "2085559999", address: "1 Nowhere Rd" });
-    await post(agent, "/schedule/date", "/schedule/date", { serviceTypeId: 1, preferredDate: FUTURE });
+    await post(agent, `${TUFT}/schedule`, "/schedule", { name: "Nobody Here", phone: "2085559999", address: "1 Nowhere Rd" });
+    await post(agent, `${TUFT}/schedule/date`, "/schedule/date", { serviceTypeId: 1, preferredDate: FUTURE });
 
     const { rows } = await pool.query(
         `SELECT service_requests.customer_id, leads.name AS lead_name, leads.address AS lead_address, request_statuses.name AS status
@@ -226,8 +229,8 @@ test("a visitor with no match who asks twice makes one lead and two requests", a
         { name: "nobody  here", phone: "(208) 555-9999", address: "1 nowhere road" },
     ]) {
         const agent = request.agent(server);
-        await post(agent, "/schedule", "/schedule", typed);
-        await post(agent, "/schedule/date", "/schedule/date", { serviceTypeId: 1, preferredDate: FUTURE });
+        await post(agent, `${TUFT}/schedule`, "/schedule", typed);
+        await post(agent, `${TUFT}/schedule/date`, "/schedule/date", { serviceTypeId: 1, preferredDate: FUTURE });
     }
 
     const { rows } = await pool.query("SELECT count(*)::int AS requests, count(DISTINCT lead_id)::int AS leads FROM service_requests");
@@ -238,8 +241,8 @@ test("a visitor with no match who asks twice makes one lead and two requests", a
 test("a visitor who matches a customer makes no lead", async () => {
     await customerWithProperty();
     const agent = request.agent(server);
-    await post(agent, "/schedule", "/schedule", { name: "Ann Lee", phone: "2085550101", address: "12 Oak St" });
-    await post(agent, "/schedule/date", "/schedule/date", { serviceTypeId: 1, preferredDate: FUTURE });
+    await post(agent, `${TUFT}/schedule`, "/schedule", { name: "Ann Lee", phone: "2085550101", address: "12 Oak St" });
+    await post(agent, `${TUFT}/schedule/date`, "/schedule/date", { serviceTypeId: 1, preferredDate: FUTURE });
 
     assert.strictEqual((await pool.query("SELECT count(*)::int AS total FROM leads")).rows[0].total, 0);
 });
@@ -248,35 +251,35 @@ test("a generic-link match and a miss show the visitor exactly the same pages", 
     await customerWithProperty();
     const matched = request.agent(server);
     const missed = request.agent(server);
-    await post(matched, "/schedule", "/schedule", { name: "Ann Lee", phone: "2085550101", address: "12 Oak St" });
-    await post(missed, "/schedule", "/schedule", { name: "Zed Zed", phone: "2085550000", address: "1 Elm St" });
+    await post(matched, `${TUFT}/schedule`, "/schedule", { name: "Ann Lee", phone: "2085550101", address: "12 Oak St" });
+    await post(missed, `${TUFT}/schedule`, "/schedule", { name: "Zed Zed", phone: "2085550000", address: "1 Elm St" });
 
     const strip = (html) => {
         return html.replace(/value="[^"]*"/g, "").replace(/nonce="[^"]*"/g, "");
     };
-    assert.strictEqual(strip((await matched.get("/schedule/date")).text), strip((await missed.get("/schedule/date")).text));
-    const a = await post(matched, "/schedule/date", "/schedule/date", { serviceTypeId: 1, preferredDate: FUTURE });
-    const b = await post(missed, "/schedule/date", "/schedule/date", { serviceTypeId: 1, preferredDate: FUTURE });
+    assert.strictEqual(strip((await matched.get(`${TUFT}/schedule/date`)).text), strip((await missed.get(`${TUFT}/schedule/date`)).text));
+    const a = await post(matched, `${TUFT}/schedule/date`, "/schedule/date", { serviceTypeId: 1, preferredDate: FUTURE });
+    const b = await post(missed, `${TUFT}/schedule/date`, "/schedule/date", { serviceTypeId: 1, preferredDate: FUTURE });
     assert.strictEqual(a.status, b.status);
     assert.strictEqual(a.headers.location, b.headers.location);
-    assert.strictEqual(strip((await matched.get("/schedule/thanks")).text), strip((await missed.get("/schedule/thanks")).text));
+    assert.strictEqual(strip((await matched.get(`${TUFT}/schedule/thanks`)).text), strip((await missed.get(`${TUFT}/schedule/thanks`)).text));
 });
 
 test("the generic link never logs the visitor in or shows existing requests", async () => {
     await customerWithProperty();
     const agent = request.agent(server);
-    await post(agent, "/schedule", "/schedule", { name: "Ann Lee", phone: "2085550101", address: "12 Oak St" });
+    await post(agent, `${TUFT}/schedule`, "/schedule", { name: "Ann Lee", phone: "2085550101", address: "12 Oak St" });
     assert.strictEqual((await agent.get("/requests")).status, 302);
 });
 
 test("generic link form errors, a skipped step, and a bad date are handled", async () => {
     const agent = request.agent(server);
-    const bad = await post(agent, "/schedule", "/schedule", { name: "", phone: "1", address: "" });
+    const bad = await post(agent, `${TUFT}/schedule`, "/schedule", { name: "", phone: "1", address: "" });
     assert.strictEqual(bad.status, 400);
-    assert.strictEqual((await agent.get("/schedule/date")).headers.location, "/schedule");
+    assert.strictEqual((await agent.get(`${TUFT}/schedule/date`)).headers.location, `${TUFT}/schedule`);
 
-    await post(agent, "/schedule", "/schedule", { name: "A B", phone: "2085550000", address: "1 Elm St" });
-    const past = await post(agent, "/schedule/date", "/schedule/date", { serviceTypeId: 1, preferredDate: "2020-01-01" });
+    await post(agent, `${TUFT}/schedule`, "/schedule", { name: "A B", phone: "2085550000", address: "1 Elm St" });
+    const past = await post(agent, `${TUFT}/schedule/date`, "/schedule/date", { serviceTypeId: 1, preferredDate: "2020-01-01" });
     assert.strictEqual(past.status, 400);
     const none = await pool.query("SELECT count(*)::int AS n FROM service_requests");
     assert.strictEqual(none.rows[0].n, 0);
@@ -286,7 +289,7 @@ test("too many schedule submissions from one address get a 429", async () => {
     const limited = createApp({ pool, sessionSecret: "test-secret", rateLimitMax: 2 });
     const limitedServer = await listen(limited);
     const agent = request.agent(limitedServer);
-    const _csrf = await tokenFrom(agent, "/schedule");
+    const _csrf = await tokenFrom(agent, `${TUFT}/schedule`);
     const fields = { _csrf, name: "", phone: "", address: "" };
     assert.strictEqual((await agent.post("/schedule").type("form").send(fields)).status, 400);
     assert.strictEqual((await agent.post("/schedule").type("form").send(fields)).status, 400);

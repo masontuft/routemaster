@@ -14,16 +14,17 @@ export function companyOf(req) {
 }
 
 // The company a public page is for (ADR 0018). A page under /w/<slug> has the company that slug names, set by
-// src/middleware/companyFromSlug.js. A bare public page such as /services belongs to the first company. This is the
-// one place that fallback is allowed: a logged-in page uses companyOf, which never falls back.
+// src/middleware/companyFromSlug.js. A form posted to a bare address such as /contact belongs to the first company (a
+// page that was already open; GETs there redirect, src/routes/oldAddresses.js). This is the one place that fallback is
+// allowed: a logged-in page uses companyOf, which never falls back.
 export function publicCompanyId(req) {
     return req.company?.id ?? DEFAULT_COMPANY_ID;
 }
 
-// The prefix of a company's public pages, "" for the first company's bare pages. Used for links in a page that is not
-// itself under /w/<slug>, such as a logged-in staff page or an expired link.
+// The prefix of a company's public pages, "" when there is no company. Used for links in a page that is not itself
+// under /w/<slug>, such as a logged-in staff page or an expired link. The first company is no different here.
 export function basePathFor(company) {
-    return !company || company.id === DEFAULT_COMPANY_ID ? "" : `/w/${company.slug}`;
+    return company ? `/w/${company.slug}` : "";
 }
 
 // Where a user lands after logging in or registering: their company's home page.

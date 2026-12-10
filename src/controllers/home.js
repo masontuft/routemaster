@@ -1,11 +1,14 @@
+import * as Company from "../models/company.js";
 import * as ServiceType from "../models/serviceType.js";
 import { publicCompanyId } from "../utils/company.js";
 
-export function showHome(req, res) {
-    res.render("home", { title: "Routemaster", pageStyle: "marketing" });
+// The front page belongs to no company: it lists them all and sends the visitor to one (/w/<slug>).
+export async function showHome(req, res) {
+    const companies = await Company.listForDirectory(req.app.locals.db);
+    res.render("home", { title: "Find Your Service Company", pageStyle: "marketing", companies });
 }
 
-// The bare /services is the first company's catalog, and /w/<slug>/services is that company's (publicCompanyId).
+// /w/<slug>/services is that company's catalog (publicCompanyId).
 export async function showServices(req, res) {
     const services = await ServiceType.listActive(req.app.locals.db, publicCompanyId(req));
     res.render("services", { title: "Services and Pricing", pageStyle: "marketing", services });

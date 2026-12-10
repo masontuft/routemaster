@@ -31,7 +31,7 @@ flowchart TB
 
 ### Home
 
-![Home page with a hero, two buttons and four cards](home.svg)
+![Front page listing the companies](home.svg)
 
 ### Schedule Service
 

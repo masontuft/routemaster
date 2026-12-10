@@ -13,8 +13,11 @@ import * as Review from "../src/models/review.js";
 import * as AccessLink from "../src/models/accessLink.js";
 import { hashPassword } from "../src/utils/password.js";
 
-// A company's public pages at /w/<slug> (ADR 0018): the same pages as the bare ones, which belong to the first company,
-// for the company the slug names. Company 1 is Tuft Sprinkler Blowouts. Company 2 is Acme Lawn, made the way
+// The first company's public pages. The bare addresses redirect here.
+const TUFT = "/w/tuft-sprinkler-blowouts";
+
+// The company directory at / and a company's public pages at /w/<slug> (ADR 0018), and the old bare addresses that now
+// lead to the first company's. Company 1 is Tuft Sprinkler Blowouts. Company 2 is Acme Lawn, made the way
 // `pnpm company:create` makes it, with its own services.
 
 const db = testDb("companypages");
@@ -93,16 +96,32 @@ test("a company's home page shows its own name and services, and an unknown or m
     assert.strictEqual((await agent.get("/w/acme-lawn/nothing-here")).status, 404);
     assert.strictEqual((await agent.get("/w/acme-lawn/staff")).status, 404);
 
-    const bare = await agent.get("/");
-    assert.match(bare.text, /class="brand" href="\/">Routemaster</);
-    assert.doesNotMatch(bare.text, /Acme Lawn/);
+});
+
+test("the front page lists every company, links each to its pages, and offers no company's pages itself", async () => {
+    const res = await request.agent(server).get("/");
+
+    assert.strictEqual(res.status, 200);
+    assert.match(res.text, /class="brand" href="\/">Routemaster</);
+    // In name order.
+    assert.match(res.text, /href="\/w\/acme-lawn">Acme Lawn<[\s\S]*>Tuft Sprinkler Blowouts</);
+    assert.match(res.text, /href="\/w\/tuft-sprinkler-blowouts"/);
+    assert.match(res.text, /href="\/login"/);
+    assert.doesNotMatch(res.text, /href="[^"]*\/(services|reviews|contact|register|schedule)"/);
+});
+
+test("a visitor on a company's page is offered an account with that company", async () => {
+    const res = await request.agent(server).get("/w/acme-lawn/services");
+
+    assert.match(res.text, /href="\/w\/acme-lawn\/register"/);
+    assert.doesNotMatch(res.text, /href="\/register"/);
 });
 
 test("the services page lists a company's own catalog, with its links under its address", async () => {
     const agent = request.agent(server);
 
     const acme = await agent.get("/w/acme-lawn/services");
-    const bare = await agent.get("/services");
+    const bare = await agent.get(`${TUFT}/services`);
 
     assert.match(acme.text, /Aeration/);
     assert.match(acme.text, /Mulch/);
@@ -111,7 +130,7 @@ test("the services page lists a company's own catalog, with its links under its 
     assert.match(acme.text, /href="\/w\/acme-lawn\/contact"/);
     assert.match(bare.text, /Sprinkler Blowout/);
     assert.doesNotMatch(bare.text, /Aeration/);
-    assert.match(bare.text, /href="\/schedule"/);
+    assert.match(bare.text, /href="\/w\/tuft-sprinkler-blowouts\/schedule"/);
 });
 
 test("a request made on a company's schedule page is that company's, and the bare page is still the first company's", async () => {
@@ -139,9 +158,9 @@ test("a request made on a company's schedule page is that company's, and the bar
 
     // The same on the bare page goes to company 1.
     const bare = request.agent(server);
-    const first = await send(bare, "/schedule", "/schedule", { ...NEW_VISITOR, name: "Eve Ray" });
+    const first = await send(bare, `${TUFT}/schedule`, "/schedule", { ...NEW_VISITOR, name: "Eve Ray" });
     assert.strictEqual(first.headers.location, "/schedule/date");
-    await send(bare, "/schedule/date", "/schedule/date", { serviceTypeId: 1, preferredDate: futureDay() });
+    await send(bare, `${TUFT}/schedule/date`, "/schedule/date", { serviceTypeId: 1, preferredDate: futureDay() });
     assert.deepStrictEqual((await pool.query("SELECT company_id FROM leads WHERE name = 'Eve Ray'")).rows, [{ company_id: 1 }]);
     assert.strictEqual(await count("SELECT count(*)::int AS n FROM leads"), 2);
 });
@@ -155,8 +174,8 @@ test("a customer is matched in the company whose page they used, and only there"
     await send(onCompanyPage, "/w/acme-lawn/schedule/date", "/w/acme-lawn/schedule/date", {
         serviceTypeId: aeration, preferredDate: futureDay(),
     });
-    await send(onBarePage, "/schedule", "/schedule", bos);
-    await send(onBarePage, "/schedule/date", "/schedule/date", { serviceTypeId: 1, preferredDate: futureDay() });
+    await send(onBarePage, `${TUFT}/schedule`, "/schedule", bos);
+    await send(onBarePage, `${TUFT}/schedule/date`, "/schedule/date", { serviceTypeId: 1, preferredDate: futureDay() });
 
     const matched = await pool.query("SELECT customer_id, company_id FROM service_requests WHERE company_id = 2");
     const unmatched = await pool.query("SELECT customer_id, lead_id, company_id FROM service_requests WHERE company_id = 1");
@@ -168,7 +187,7 @@ test("a customer is matched in the company whose page they used, and only there"
 
 test("a schedule flow started on one company's page cannot be finished on another's", async () => {
     const agent = request.agent(server);
-    await send(agent, "/schedule", "/schedule", NEW_VISITOR);
+    await send(agent, `${TUFT}/schedule`, "/schedule", NEW_VISITOR);
 
     const date = await agent.get("/w/acme-lawn/schedule/date");
     const submit = await send(agent, "/w/acme-lawn/schedule", "/w/acme-lawn/schedule/date", {
@@ -183,7 +202,7 @@ test("a schedule flow started on one company's page cannot be finished on anothe
     // And the other way round.
     const other = request.agent(server);
     await send(other, "/w/acme-lawn/schedule", "/w/acme-lawn/schedule", NEW_VISITOR);
-    assert.strictEqual((await other.get("/schedule/date")).headers.location, "/schedule");
+    assert.strictEqual((await other.get(`${TUFT}/schedule/date`)).headers.location, `${TUFT}/schedule`);
 });
 
 test("a service of another company is refused on a company's schedule page", async () => {
@@ -211,7 +230,7 @@ test("the reviews page shows only the company's own reviews", async () => {
     const agent = request.agent(server);
 
     const acme = await agent.get("/w/acme-lawn/reviews");
-    const bare = await agent.get("/reviews");
+    const bare = await agent.get(`${TUFT}/reviews`);
 
     assert.match(acme.text, /Acme did a lovely job/);
     assert.doesNotMatch(bare.text, /Acme did a lovely job/);
@@ -226,7 +245,7 @@ test("a contact message goes to the company whose page it was sent from", async 
     const sent = await send(agent, "/w/acme-lawn/contact", "/w/acme-lawn/contact", {
         name: "Rae", email: "rae@example.com", phone: "", message: "Hello Acme",
     });
-    await send(agent, "/contact", "/contact", { name: "Sol", email: "sol@example.com", phone: "", message: "Hello Tuft" });
+    await send(agent, `${TUFT}/contact`, "/contact", { name: "Sol", email: "sol@example.com", phone: "", message: "Hello Tuft" });
 
     assert.strictEqual(sent.status, 200);
     assert.match(sent.text, /Message Sent/);
@@ -243,18 +262,18 @@ test("registering on a company's page makes a customer of that company, who land
     const res = await send(agent, "/w/acme-lawn/register", "/w/acme-lawn/register", {
         email: "cust@example.com", password: "longenough", confirm: "longenough",
     });
-    const bare = await send(request.agent(server), "/register", "/register", {
+    const bare = await send(request.agent(server), `${TUFT}/register`, "/register", {
         email: "other@example.com", password: "longenough", confirm: "longenough",
     });
 
     assert.strictEqual(res.headers.location, "/w/acme-lawn");
-    assert.strictEqual(bare.headers.location, "/");
+    assert.strictEqual(bare.headers.location, "/w/tuft-sprinkler-blowouts");
     assert.deepStrictEqual(
         (await pool.query("SELECT email, company_id FROM users WHERE email IN ('cust@example.com', 'other@example.com') ORDER BY email")).rows,
         [{ email: "cust@example.com", company_id: 2 }, { email: "other@example.com", company_id: 1 }],
     );
     // An email is one login in one company, so it cannot be registered again on the other company's page.
-    const again = await send(request.agent(server), "/register", "/register", {
+    const again = await send(request.agent(server), `${TUFT}/register`, "/register", {
         email: "cust@example.com", password: "longenough", confirm: "longenough",
     });
     assert.strictEqual(again.status, 400);
@@ -272,7 +291,7 @@ test("logging in lands a user on their own company's home page, and the login pa
     const acmeForm = await request.agent(server).get("/w/acme-lawn/login");
 
     assert.strictEqual(acmeLogin.headers.location, "/w/acme-lawn");
-    assert.strictEqual(tuftLogin.headers.location, "/");
+    assert.strictEqual(tuftLogin.headers.location, "/w/tuft-sprinkler-blowouts");
     assert.match(bareForm.text, /href="\/register"/);
     assert.match(acmeForm.text, /href="\/w\/acme-lawn\/register"/);
     assert.match(acmeForm.text, /action="\/login"/);
@@ -290,8 +309,8 @@ test("a logged-in company's staff see their company's name and public links on a
 
     assert.match(acmePage.text, /class="brand" href="\/w\/acme-lawn">Acme Lawn</);
     assert.match(acmePage.text, /href="\/w\/acme-lawn\/services"/);
-    assert.match(tuftPage.text, /class="brand" href="\/">Routemaster</);
-    assert.match(tuftPage.text, /href="\/services"/);
+    assert.match(tuftPage.text, /class="brand" href="\/w\/tuft-sprinkler-blowouts">Tuft Sprinkler Blowouts</);
+    assert.match(tuftPage.text, /href="\/w\/tuft-sprinkler-blowouts\/services"/);
 });
 
 test("an expired link sends a customer to their own company's schedule page", async () => {
@@ -308,8 +327,8 @@ test("an expired link sends a customer to their own company's schedule page", as
 
     assert.strictEqual(acme.status, 404);
     assert.match(acme.text, /href="\/w\/acme-lawn\/schedule"/);
-    assert.match(tuft.text, /href="\/schedule"/);
-    assert.match(unknown.text, /href="\/schedule"/);
+    assert.match(tuft.text, /href="\/w\/tuft-sprinkler-blowouts\/schedule"/);
+    assert.match(unknown.text, /<a href="\/">find your company<\/a>/);
 });
 
 test("a missing page under a company keeps its links under that company", async () => {
@@ -318,4 +337,18 @@ test("a missing page under a company keeps its links under that company", async 
     assert.strictEqual(res.status, 404);
     assert.match(res.text, /href="\/w\/acme-lawn\/services"/);
     assert.match(res.text, /class="brand" href="\/w\/acme-lawn">Acme Lawn</);
+});
+
+test("the old public addresses go on to the first company's pages, and the old sign-up page to the list", async () => {
+    const agent = request.agent(server);
+
+    for (const path of ["/services", "/reviews", "/contact", "/schedule", "/schedule/date", "/schedule/thanks"]) {
+        const res = await agent.get(path);
+        assert.strictEqual(res.status, 302, path);
+        assert.strictEqual(res.headers.location, `/w/tuft-sprinkler-blowouts${path}`);
+    }
+
+    const tagged = await agent.get("/schedule?from=postcard");
+    assert.strictEqual(tagged.headers.location, "/w/tuft-sprinkler-blowouts/schedule?from=postcard");
+    assert.strictEqual((await agent.get("/register")).headers.location, "/");
 });

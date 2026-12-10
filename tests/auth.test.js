@@ -10,6 +10,9 @@ import createApp from "../src/app.js";
 import * as User from "../src/models/user.js";
 import { hashPassword } from "../src/utils/password.js";
 
+// The first company's public pages. The bare addresses redirect here.
+const TUFT = "/w/tuft-sprinkler-blowouts";
+
 const migrations = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "migrations");
 const url = getTestDatabaseUrl();
 const schema = `auth_test_${process.pid}`;
@@ -43,7 +46,7 @@ async function tokenFrom(agent, pagePath) {
 }
 
 async function register(agent, email = "ann@example.com", password = "longenough") {
-    const _csrf = await tokenFrom(agent, "/register");
+    const _csrf = await tokenFrom(agent, `${TUFT}/register`);
     return agent.post("/register").type("form").send({ _csrf, email, password, confirm: password });
 }
 
@@ -51,7 +54,7 @@ test("registering creates a customer, logs them in, and stores the session in Po
     const agent = request.agent(app);
     const res = await register(agent);
     assert.strictEqual(res.status, 302);
-    assert.strictEqual(res.headers.location, "/");
+    assert.strictEqual(res.headers.location, "/w/tuft-sprinkler-blowouts");
 
     const home = await agent.get("/");
     assert.match(home.text, /ann@example\.com/);
@@ -134,7 +137,7 @@ test("unsafe login return paths fall back to the company home", async () => {
             .send({ _csrf, email: "bob@example.com", password: "longenough" });
 
         assert.strictEqual(res.status, 302);
-        assert.strictEqual(res.headers.location, "/");
+        assert.strictEqual(res.headers.location, "/w/tuft-sprinkler-blowouts");
     }
 });
 
