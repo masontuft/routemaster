@@ -1,5 +1,5 @@
-// A message belongs to a company (ADR 0018). The public form has no company in its address yet, so the caller gives the
-// first company; staff see, open and answer only their own company's messages.
+// A message belongs to a company (ADR 0018): the caller gives the company of the page it was sent from. Staff see, open
+// and answer only their own company's messages.
 export async function create(pool, companyId, { name, email, phone, message }) {
     await pool.query(
         "INSERT INTO contact_messages (name, email, phone, message, company_id) VALUES ($1, $2, $3, $4, $5)",

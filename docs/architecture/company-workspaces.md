@@ -10,7 +10,7 @@ One app and one database serve every company. Each company's rows are tagged wit
 flowchart TB
   subgraph A["Company 1"]
     A1["Staff and customers"]
-    A2["Public pages at /"]
+    A2["Public pages at /w/tuft-sprinkler-blowouts"]
   end
   subgraph B["Company 2"]
     B1["Staff and customers"]
@@ -28,7 +28,7 @@ flowchart TB
 
 ## How a Request Finds Its Company
 
-The company comes from who is signed in or which token or address was used. It is never read from a form field.
+The front page at `/` belongs to no company and lists them all. On every other page the company comes from who is signed in or which token or address was used. It is never read from a form field.
 
 ```mermaid
 flowchart LR
@@ -36,11 +36,11 @@ flowchart LR
   Link["Personal link"] -->|link's customer| Id
   Msg["Messenger batch token"] -->|batch row| Id
   Slug["/w/slug page"] -->|companies.slug| Id
-  Bare["Bare public page"] -->|first company| Id
+  Old["Old address, such as /contact"] -->|redirects to the first company's slug| Slug
   Id --> Query["Scoped query"]
 ```
 
-A signed-in page with no company on its session raises an error instead of falling back to the first company (`src/utils/company.js`). An unknown slug is a 404.
+A form that was already open on an old address still posts there and belongs to the first company. A signed-in page with no company on its session raises an error instead of falling back to the first company (`src/utils/company.js`). An unknown slug is a 404.
 
 ## Who Owns What
 
@@ -91,4 +91,5 @@ OWNER_PASSWORD=... pnpm company:create --name "Acme Lawn" --slug acme-lawn --own
 | An email address is unique across the app | One login belongs to one company | Memberships between users and companies |
 | Some settings are server-wide | `SERVICE_STATE` (added to every map lookup), `ROUTE_START_ADDRESS` and `EMAIL_FROM` are shared | Move them into per-company settings |
 | Some wording is not per company | The default text messages say "sprinkler service" | Per-company templates |
+| Every company is listed on `/` | A test or inactive company shows to the public | A "listed" column, which needs a migration |
 | No self-service | No sign-up, custom branding, billing or operator role | On the [roadmap](../product/roadmap.md#branded-business-workspaces) |

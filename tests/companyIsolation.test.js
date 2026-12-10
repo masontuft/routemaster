@@ -303,7 +303,7 @@ test("matching a request as a new customer puts the customer in the request's co
     assert.strictEqual(made.rows[0].company_id, 2);
 });
 
-test("a registered customer joins the first company, because /register has no company in its address yet", async () => {
+test("a post to the bare /register, from a page that was already open, makes a first-company customer", async () => {
     const visitor = request.agent(server);
 
     await send(visitor, `${TUFT}/register`, "/register", { email: "new.person@example.com", password: "longenough", confirm: "longenough" });

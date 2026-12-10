@@ -59,6 +59,7 @@ test("each protected form rejects a filled honeypot before querying the database
 });
 
 test("public forms render the trap and legitimate visitors pass it", async () => {
+    // noDb has no company 1, so the bare addresses do not redirect here and serve the forms themselves.
     const agent = request.agent(createApp({ sessionSecret: "test-secret", ...noDb() }));
 
     for (const path of ["/contact", "/schedule"]) {

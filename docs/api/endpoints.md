@@ -6,18 +6,20 @@ The only JSON routes are the two Messenger routes in [Messenger API](#messenger-
 
 | Method | Path | Role | Fields | What it does |
 | --- | --- | --- | --- | --- |
-| GET | `/` | public | | Home |
+| GET | `/` | public | | Lists every company, linking to its pages at `/w/<slug>` |
 | GET | `/health` | public | | Body `ok` (200) when `SELECT 1` succeeds, otherwise 503 |
 | GET | `/vendor/posthog.js` | public | | PostHog's browser SDK, served from the installed package for session replay ([ADR 0019](../adr/0019-product-analytics-and-error-tracking-posthog.md)) |
 | GET | `/__dev/boot` | dev reload only | | Boot id as text. 404 when dev reload is off |
-| GET, POST | `/register` | public | `email`, `password`, `confirm` | Creates a customer and starts a session |
+| GET, POST | `/register` | public | `email`, `password`, `confirm` | GET redirects to `/`. POST creates a first-company customer and starts a session |
 | GET, POST | `/login` | public | `email`, `password` | POST is rate limited |
 | POST | `/logout` | any visitor | | Ends the session and redirects home |
 | GET | `/l/:token` | public | | Continue button. GET does not log anyone in |
 | POST | `/l/:token` | public, rate limited | | Redeems the magic link |
-| GET, POST | `/schedule` | public | `name`, `phone`, `address` | Identify. POST is rate limited |
-| GET, POST | `/schedule/date` | public | `serviceTypeId`, `preferredDate` | Pick a service and date. POST is rate limited |
-| GET | `/schedule/thanks` | public | | Confirmation |
+| GET, POST | `/schedule` | public | `name`, `phone`, `address` | GET redirects. POST identifies, rate limited |
+| GET, POST | `/schedule/date` | public | `serviceTypeId`, `preferredDate` | GET redirects. POST takes a service and date, rate limited |
+| GET | `/schedule/thanks` | public | | Redirects |
+
+The company pages are at the same paths under `/w/<slug>`. A GET of `/services`, `/reviews`, `/contact`, `/schedule`, `/schedule/date` or `/schedule/thanks` redirects to that page of the first company. A POST to the bare path is for a form that was already open, and belongs to the first company.
 
 ## Customer pages
 
@@ -126,12 +128,12 @@ A visitor is redirected to `/login`. A dispatcher or customer gets a 403. Every 
 
 | Method | Path | Role | Fields | What it does |
 | --- | --- | --- | --- | --- |
-| GET | `/services` | public | | Active services; a price shows only when above $0, otherwise "Contact us for pricing" |
-| GET | `/reviews` | public | | Visible reviews with the average rating; authors shown as "First L." |
+| GET | `/services` | public | | Redirects. The company page lists active services; a price shows only when above $0, otherwise "Contact us for pricing" |
+| GET | `/reviews` | public | | Redirects. The company page shows visible reviews with the average rating; authors shown as "First L." |
 | GET | `/requests/:id/review` | customer | | Review form for the customer's own Completed request (404 otherwise) |
 | POST | `/requests/:id/review` | customer | `rating` (1 to 5), `body` (up to 1000) | Create or edit the review |
 | POST | `/requests/:id/review/delete` | customer | | Delete the customer's own review |
-| GET | `/contact` | public | | Contact form |
+| GET | `/contact` | public | | Redirects to the company's contact form |
 | POST | `/contact` | public, rate limited | `name`, `email`, `phone` (optional), `message` (up to 2000) | Save a message |
 | GET | `/staff/reviews` | owner, dispatcher | | All reviews including hidden |
 | POST | `/staff/reviews/:id/hide`, `/restore` | owner, dispatcher | | Flag or unflag a review |

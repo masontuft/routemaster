@@ -1,34 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="398" viewBox="0 0 800 398" role="img" aria-label="Home wireframe" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
-<clipPath id="frame"><rect width="800" height="398" rx="14"/></clipPath>
-<g clip-path="url(#frame)"><rect width="800" height="398" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="240" viewBox="0 0 800 240" role="img" aria-label="Home wireframe" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<clipPath id="frame"><rect width="800" height="240" rx="14"/></clipPath>
+<g clip-path="url(#frame)"><rect width="800" height="240" fill="#fff"/>
 <rect x="0" y="0" width="800" height="52" rx="0" fill="#14285a" stroke="#14285a"/>
 <text x="32" y="32" font-size="16" fill="#fff" text-anchor="start" font-weight="700">Routemaster</text>
-<text x="768" y="31" font-size="12" fill="#fff" text-anchor="end">Create Account</text>
-<text x="655.6" y="31" font-size="12" fill="#fff" text-anchor="end">Log In</text>
-<text x="596.0" y="31" font-size="12" fill="#fff" text-anchor="end">Contact</text>
-<text x="529.8" y="31" font-size="12" fill="#fff" text-anchor="end">Reviews</text>
-<text x="463.59999999999997" y="31" font-size="12" fill="#fff" text-anchor="end">Services</text>
-<text x="32" y="92" font-size="24" fill="#14285a" text-anchor="start" font-weight="700">Schedule Your Service</text>
-<text x="32" y="118" font-size="13" fill="#5d6678" text-anchor="start">Pick a date for your sprinkler service. We confirm it with you.</text>
-<rect x="32" y="130" width="179.20000000000002" height="32" rx="14" fill="#ff8fc4" stroke="#ff8fc4"/>
-<text x="121.60000000000001" y="151" font-size="12.5" fill="#1b2333" text-anchor="middle" font-weight="700">Schedule Your Service</text>
-<rect x="221.20000000000002" y="130" width="143.2" height="32" rx="14" fill="#fff" stroke="#14285a"/>
-<text x="292.8" y="151" font-size="12.5" fill="#1b2333" text-anchor="middle" font-weight="700">See Our Services</text>
-<rect x="32.0" y="180" width="361.0" height="86" rx="16" fill="#eef0f5" stroke="#b9c0cd"/>
-<text x="46.0" y="206" font-size="14" fill="#14285a" text-anchor="start" font-weight="700">Our Services</text>
-<text x="46.0" y="228" font-size="12" fill="#5d6678" text-anchor="start">See what we offer and what it costs.</text>
-<text x="46.0" y="250" font-size="12" fill="#14285a" text-anchor="start">View Services and Pricing</text>
-<rect x="407.0" y="180" width="361.0" height="86" rx="16" fill="#eef0f5" stroke="#b9c0cd"/>
-<text x="421.0" y="206" font-size="14" fill="#14285a" text-anchor="start" font-weight="700">How It Works</text>
-<text x="421.0" y="228" font-size="12" fill="#5d6678" text-anchor="start">Open your link, choose a date, we confirm.</text>
-<text x="421.0" y="250" font-size="12" fill="#14285a" text-anchor="start"></text>
-<rect x="32.0" y="280" width="361.0" height="86" rx="16" fill="#eef0f5" stroke="#b9c0cd"/>
-<text x="46.0" y="306" font-size="14" fill="#14285a" text-anchor="start" font-weight="700">Reviews</text>
-<text x="46.0" y="328" font-size="12" fill="#5d6678" text-anchor="start">Read what other customers say.</text>
-<text x="46.0" y="350" font-size="12" fill="#14285a" text-anchor="start">Read Reviews</text>
-<rect x="407.0" y="280" width="361.0" height="86" rx="16" fill="#eef0f5" stroke="#b9c0cd"/>
-<text x="421.0" y="306" font-size="14" fill="#14285a" text-anchor="start" font-weight="700">Questions</text>
-<text x="421.0" y="328" font-size="12" fill="#5d6678" text-anchor="start">Send us a message and our staff will read it.</text>
-<text x="421.0" y="350" font-size="12" fill="#14285a" text-anchor="start">Contact Us</text></g>
-<rect x="0.5" y="0.5" width="799" height="397" rx="14" fill="none" stroke="#b9c0cd"/>
+<text x="768" y="31" font-size="12" fill="#fff" text-anchor="end">Log In</text>
+<text x="32" y="92" font-size="24" fill="#14285a" text-anchor="start" font-weight="700">Find Your Service Company</text>
+<text x="32" y="118" font-size="13" fill="#5d6678" text-anchor="start">Choose your company to schedule a service, read reviews, or send a message.</text>
+<rect x="32.0" y="140" width="361.0" height="62" rx="16" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="46.0" y="176" font-size="14" fill="#14285a" text-anchor="start" font-weight="700">Acme Lawn</text>
+<rect x="407.0" y="140" width="361.0" height="62" rx="16" fill="#eef0f5" stroke="#b9c0cd"/>
+<text x="421.0" y="176" font-size="14" fill="#14285a" text-anchor="start" font-weight="700">Green Co</text></g>
+<rect x="0.5" y="0.5" width="799" height="239" rx="14" fill="none" stroke="#b9c0cd"/>
 </svg>

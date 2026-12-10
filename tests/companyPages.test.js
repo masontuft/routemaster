@@ -16,8 +16,8 @@ import { hashPassword } from "../src/utils/password.js";
 // The first company's public pages. The bare addresses redirect here.
 const TUFT = "/w/tuft-sprinkler-blowouts";
 
-// A company's public pages at /w/<slug> (ADR 0018): the same pages as the bare ones, which belong to the first company,
-// for the company the slug names. Company 1 is Tuft Sprinkler Blowouts. Company 2 is Acme Lawn, made the way
+// The company directory at / and a company's public pages at /w/<slug> (ADR 0018), and the old bare addresses that now
+// lead to the first company's. Company 1 is Tuft Sprinkler Blowouts. Company 2 is Acme Lawn, made the way
 // `pnpm company:create` makes it, with its own services.
 
 const db = testDb("companypages");
