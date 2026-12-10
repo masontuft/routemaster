@@ -1,12 +1,13 @@
 # Render Blueprint. Names only; secret values are set in the Render dashboard. Not yet used or verified.
-# Build command (decided): corepack enable && pnpm install --frozen-lockfile.
+# Build command (decided): pnpm install --frozen-lockfile. Render ships pnpm, and `corepack enable` fails
+# there because it cannot replace /usr/bin/pnpm on a read-only file system (ADR 0003).
 # Migrations run at the start of the start command because Render's pre-deploy command is paid-only.
 # The process start stays `pnpm start` (`node src/server.js`). There is no application build step.
 services:
   - type: web
     name: routemaster
     runtime: node
-    buildCommand: corepack enable && pnpm install --frozen-lockfile
+    buildCommand: pnpm install --frozen-lockfile
     startCommand: pnpm migrate && pnpm start
     healthCheckPath: /health
     envVars:

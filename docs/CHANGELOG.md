@@ -4,6 +4,9 @@ All notable changes are recorded here, following [Keep a Changelog](https://keep
 
 ## Unreleased
 
+### Fixed
+- The Render build command is now `pnpm install --frozen-lockfile`. `corepack enable` failed the build because it cannot replace Render's preinstalled pnpm on a read-only file system.
+
 ### Added
 - A front page at `/` that lists every company and links to its pages. The old public addresses redirect to the first company's pages, and `/register` to the list. Header company links, including Create Account, now stay with the company being viewed.
 - Session replay with PostHog ([ADR 0019](adr/0019-product-analytics-and-error-tracking-posthog.md)). When `POSTHOG_PROJECT_TOKEN` and `POSTHOG_HOST` are set, listed public, customer and staff pages load PostHog's browser SDK from this server and record a masked replay: all text, typed input and non-layout attributes are hidden. Pages with a secret or a contact export are never recorded. The Content-Security-Policy now allows sending to PostHog and a `blob:` worker. Adds the `posthog-js` dependency. No schema change.
