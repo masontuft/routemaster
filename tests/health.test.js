@@ -29,10 +29,12 @@ test("an outage is reported once when it starts, and again only after a recovery
     const quiet = mock.method(console, "error", silence);
     const reported = [];
     let databaseUp = false;
+    // A pg connection error names the database address, which must not reach the report.
+    let failure = Object.assign(new Error("connect ECONNREFUSED 10.0.0.1:5432"), { code: "ECONNREFUSED" });
     const pool = {
         query: async () => {
             if (!databaseUp) {
-                throw new Error("connection refused");
+                throw failure;
             }
 
             return { rows: [{}] };
@@ -55,15 +57,16 @@ test("an outage is reported once when it starts, and again only after a recovery
 
     try {
         assert.deepStrictEqual([await probe(), await probe(), await probe()], [503, 503, 503]);
-        assert.deepStrictEqual(reported, ["connection refused"]);
+        assert.deepStrictEqual(reported, ["database unavailable (ECONNREFUSED)"]);
 
         databaseUp = true;
         assert.strictEqual(await probe(), 200);
         assert.strictEqual(reported.length, 1);
 
         databaseUp = false;
+        failure = new Error("timeout exceeded when trying to connect");
         assert.strictEqual(await probe(), 503);
-        assert.strictEqual(reported.length, 2);
+        assert.deepStrictEqual(reported.slice(1), ["database unavailable"]);
     } finally {
         quiet.mock.restore();
     }

@@ -17,7 +17,10 @@ export function createHealthCheck({ report }) {
 
                 if (!failing) {
                     failing = true;
-                    report(error);
+                    // A pg connection error can name the database host and port, so the report carries only the code.
+                    // The log line above keeps the full message.
+                    const code = error.code ? ` (${error.code})` : "";
+                    report(new Error(`database unavailable${code}`));
                 }
 
                 return res.status(503).send("database unavailable");
