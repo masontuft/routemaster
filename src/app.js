@@ -6,6 +6,7 @@ import express from "express";
 import { setupExpressErrorHandler, setupExpressRequestContext } from "posthog-node";
 import routes from "./routes/index.js";
 import oldAddressRoutes from "./routes/oldAddresses.js";
+import { createHealthCheck } from "./controllers/health.js";
 import authRoutes from "./routes/auth.js";
 import staffInvitationRoutes from "./routes/staffInvitation.js";
 import requestRoutes from "./routes/requests.js";
@@ -68,6 +69,9 @@ export default function createApp({
     devReload,
     devReloadBootId,
     replay = replayConfig(),
+    reportError = (error) => {
+        posthog?.captureException(error);
+    },
 } = {}) {
     if (!sessionSecret) {
         throw new Error("sessionSecret is required.");
@@ -119,6 +123,8 @@ export default function createApp({
         // Express answers 304 with no body when the browser already holds this ETag.
         res.set({ "Cache-Control": "public, max-age=0", ETag: browserSdkTag }).type("js").send(browserSdk);
     });
+    // Before the session and CSRF, like the Messenger API below: a health probe must not create a session.
+    app.get("/health", createHealthCheck({ report: reportError }));
     // The Messenger API has no cookie or CSRF token, so it comes before both. It has its own, larger limit: one batch
     // is a fetch and a few result uploads, and a retry loop on a bad signal should not lock the dispatcher out.
     app.use(messengerApiRoutes(rateLimit({ windowMs: 15 * 60 * 1000, max: apiRateLimitMax }), captureError));
