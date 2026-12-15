@@ -126,15 +126,17 @@ async function lockAreas(client, companyId, areaIds) {
     });
 }
 
-// Gives every listed area the day. An area that already has it is left alone. Returns how many were newly assigned.
+// Gives every listed area the day. An area that already has it is left alone. Returns how many of the listed areas
+// belong to the company (0 when every id is unknown or another company's), not how many rows were new, so assigning
+// areas that already have the day is a harmless repeat and not an error.
 export async function assignAreasToDay(pool, companyId, areaIds, day) {
     return withTransaction(pool, async (client) => {
         const owned = await lockAreas(client, companyId, areaIds);
-        const result = await client.query(
+        await client.query(
             `INSERT INTO area_days (subdivision_id, day) SELECT unnest($1::int[]), $2::date ON CONFLICT DO NOTHING`,
             [owned, day],
         );
-        return result.rowCount;
+        return owned.length;
     });
 }
 

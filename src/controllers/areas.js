@@ -121,9 +121,11 @@ export async function assignCalendarDays(req, res) {
         ? (await Area.moveAreasToDay(db, companyOf(req), ids, fromDay, day)).length
         : await Area.assignAreasToDay(db, companyOf(req), ids, day);
 
-    if (moving && changed === 0) {
+    if (changed === 0) {
         return listPage(req, res, {
-            errors: ["Those areas are no longer assigned to that day. Refresh and try again."],
+            errors: [moving
+                ? "Those areas are no longer assigned to that day. Refresh and try again."
+                : "Those areas could not be assigned. Refresh and try again."],
             status: 400, calendarOpen: true,
         });
     }

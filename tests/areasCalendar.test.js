@@ -213,7 +213,9 @@ test("bad input assigns nothing: no areas, past or same day, another company's a
     const none = await send(staff, ASSIGN, { day, month });
     const past = await send(staff, ASSIGN, { areaIds: String(areaId), day: "2020-01-01", month });
     const same = await send(staff, ASSIGN, { areaIds: String(areaId), fromDay: day, day, month });
-    await send(staff, ASSIGN, { areaIds: String(foreign), day, month });
+    const foreignAdd = await send(staff, ASSIGN, { areaIds: String(foreign), day, month });
+    assert.equal(foreignAdd.status, 400);
+    assert.match(foreignAdd.text, /could not be assigned/);
 
     assert.deepEqual([none.status, past.status, same.status], [400, 400, 400]);
     assert.deepEqual(await Area.upcomingDays(db.pool, other.rows[0].id, foreign, todayString()), []);
@@ -242,4 +244,13 @@ test("a refused assign keeps the ticked areas and the form open", async () => {
     assert.equal(res.status, 400);
     assert.match(res.text, new RegExp(`name="areaIds" value="${areaId}" checked`));
     assert.match(res.text, /<summary>Assign Several Areas/);
+});
+
+test("assigning areas that already have the day is a harmless repeat, not an error", async () => {
+    await Area.addDays(db.pool, 1, areaId, [day]);
+
+    const res = await send(staff, ASSIGN, { areaIds: String(areaId), day, month });
+
+    assert.equal(res.status, 303);
+    assert.deepEqual(await daysOf(areaId), [day]);
 });
