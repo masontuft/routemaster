@@ -298,3 +298,64 @@ test("two imports started together write once: the second finds the data changed
     assert.strictEqual(await count("customers"), 2);
     assert.strictEqual(await count("import_batches"), 1);
 });
+
+const HELD = [
+    candidate(2),
+    candidate(3, { name: "Max's son", street: "4 Test St", date: null, city: "Testville", notes: "gate code 12" }),
+    candidate(4, { name: null, phone: null, street: "5 Test St", blocked: true, issues: ["Missing customer name."] }),
+];
+
+async function heldRequests() {
+    const { rows } = await pool.query(
+        `SELECT service_requests.*, leads.name AS lead_name, leads.address AS lead_address, request_statuses.name AS status,
+                to_char(preferred_date, 'YYYY-MM-DD') AS day
+         FROM service_requests JOIN leads ON leads.id = service_requests.lead_id
+         JOIN request_statuses ON request_statuses.id = service_requests.status_id
+         WHERE service_requests.customer_id IS NULL ORDER BY service_requests.id`,
+    );
+    return rows;
+}
+
+test("blocked rows become Needs Review requests on a lead, tagged with the batch, and the good row still imports", async () => {
+    const { batchId, counts } = await runImport(HELD.map((entry) => {
+        return entry.rowNumber === 3 || entry.rowNumber === 4 ? { ...entry, blocked: true } : entry;
+    }));
+
+    assert.strictEqual(counts.customersCreated, 1);
+    assert.strictEqual(counts.rowsSkipped, 2);
+    const held = await heldRequests();
+    assert.deepStrictEqual(held.map((request) => {
+        return [request.status, request.lead_name, request.lead_address, request.import_batch_id];
+    }), [
+        ["Needs Review", "Max's son", "4 Test St", batchId],
+        ["Needs Review", "", "5 Test St", batchId],
+    ]);
+    assert.match(held[0].notes, /row 3: details missing or unclear\./);
+    assert.match(held[0].notes, /No usable date in the sheet/);
+    assert.match(held[0].notes, /City: Testville/);
+    assert.match(held[0].notes, /Sheet notes: gate code 12/);
+    assert.strictEqual(held[0].day, new Date().toISOString().slice(0, 10));
+    assert.strictEqual(await count("status_history"), 1 + 2);
+});
+
+test("running the same import again does not add the held rows twice", async () => {
+    const rows = [candidate(2, { name: null, blocked: true, issues: ["Missing customer name."] })];
+    await runImport(rows);
+    await runImport(rows);
+
+    assert.strictEqual((await heldRequests()).length, 1);
+    assert.strictEqual(await count("leads"), 1);
+});
+
+test("a flagged row is held too, and the plan hash covers held rows", async () => {
+    await runImport([candidate(2)]);
+    const other = [candidate(2, { name: "Zed Other" })];
+    const plan = await computeWith(other)(pool);
+
+    assert.strictEqual(plan.review.length, 1);
+    await runImport(other);
+    const held = await heldRequests();
+    assert.strictEqual(held.length, 1);
+    assert.match(held[0].notes, /the street already belongs to another customer/);
+    await assert.rejects(runImport(other, { hash: "0".repeat(64) }), /changed since this preview/);
+});

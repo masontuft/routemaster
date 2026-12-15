@@ -405,7 +405,11 @@ test("confirming writes the import and redirects to a result page that survives 
     assert.match(res.headers.location, /^\/admin\/import\/batches\/\d+$/);
     assert.deepStrictEqual(await counts(), [3, 3]);
     const jobs = await pool.query("SELECT count(*)::int AS n FROM service_requests WHERE import_batch_id IS NOT NULL");
-    assert.strictEqual(jobs.rows[0].n, 3);
+    assert.strictEqual(jobs.rows[0].n, 3 + 2);
+    const held = await pool.query(
+        "SELECT count(*)::int AS n FROM service_requests WHERE import_batch_id IS NOT NULL AND customer_id IS NULL",
+    );
+    assert.strictEqual(held.rows[0].n, 2);
 
     for (let visit = 0; visit < 2; visit += 1) {
         const page = await agent.get(res.headers.location);
