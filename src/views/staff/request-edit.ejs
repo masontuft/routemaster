@@ -1,0 +1,15 @@
+<%- include("../partials/head") %>
+<h1>Edit Request <%= request.id %></h1>
+<%- include("../partials/errors") %>
+<p>Fix what was typed or imported before matching. Other waiting requests from the same name, phone and street show
+    the change too.</p>
+<form method="post" action="/staff/requests/<%= request.id %>/edit">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>Name <input type="text" name="name" maxlength="100" value="<%= values.name %>" required></label>
+    <label>Phone <input type="text" name="phone" maxlength="30" value="<%= values.phone %>"></label>
+    <label>Street <input type="text" name="address" maxlength="120" value="<%= values.address %>" required></label>
+    <label>Preferred Date <input type="date" name="preferredDate" value="<%= values.preferredDate %>" required></label>
+    <button type="submit">Save Details</button>
+</form>
+<p><a href="/staff/requests/<%= request.id %>">Back to Request</a></p>
+<%- include("../partials/foot") %>

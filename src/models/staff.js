@@ -254,6 +254,41 @@ export async function matchToProperty(pool, companyId, id, propertyId, changedBy
     });
 }
 
+// Fixes the typed details and the preferred day of a request that is still waiting in Needs Review. The details live
+// on the lead, so every request of that lead shows the fix, which is right: they are the same typed person.
+// Returns { ok: true } or { error } where error is one of: not_found, transition, duplicate.
+export async function editUnmatched(pool, companyId, id, { name, phone, address, preferredDate }, changedBy) {
+    return withTransaction(pool, async (client) => {
+        await lockLeadOf(client, companyId, id);
+        const current = await lockRequest(client, companyId, id);
+
+        if (!current) {
+            return { error: "not_found" };
+        }
+
+        if (current.customer_id || current.status !== "Needs Review" || !current.lead_id) {
+            return { error: "transition" };
+        }
+
+        const saved = await Lead.update(client, companyId, current.lead_id, { name, phone, address });
+
+        if (saved === "duplicate") {
+            return { error: "duplicate" };
+        }
+
+        if (saved === false) {
+            return { error: "transition" };
+        }
+
+        await client.query(
+            "UPDATE service_requests SET preferred_date = $2, updated_at = now() WHERE id = $1",
+            [id, preferredDate],
+        );
+        await addHistory(client, id, "Needs Review", changedBy, "Details edited by staff");
+        return { ok: true };
+    });
+}
+
 // Makes a customer and property from the lead's typed details, with the city and ZIP staff supply.
 export async function matchAsNew(pool, companyId, id, { city, zip }, changedBy) {
     return withTransaction(pool, async (client) => {

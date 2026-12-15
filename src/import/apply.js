@@ -1,6 +1,7 @@
 import { withTransaction } from "../db/transaction.js";
 import * as ImportBatch from "../models/importBatch.js";
 import { SpreadsheetImportError } from "./errors.js";
+import { addHistory } from "../models/serviceRequest.js";
 import { normalizeAddress, normalizeName, normalizePhone } from "../utils/normalize.js";
 import { personKey } from "../utils/personName.js";
 
@@ -288,6 +289,130 @@ async function writeJobs(client, plan, ctx) {
     return { created: todo.length, existing };
 }
 
+const REVIEW_REASONS = {
+    blocked: "details missing or unclear",
+    flagged: "the street already belongs to another customer",
+};
+
+// What staff see on the request: where the row came from, why it is here, and the sheet values a lead has no
+// column for. A lead holds name, phone and street only, so the city, zip and the sheet's own notes ride here.
+function reviewNote(entry, batchId) {
+    const parts = [
+        `Imported from spreadsheet (batch ${batchId}), row ${entry.rowNumber}: ${REVIEW_REASONS[entry.reason]}.`,
+        ...entry.issues,
+    ];
+    if (entry.date === null) {
+        parts.push("No usable date in the sheet, so today's date is used.");
+    }
+    for (const [label, value] of [["City", entry.city], ["ZIP", entry.zip], ["Sheet notes", entry.notes]]) {
+        if (value !== null) {
+            parts.push(`${label}: ${value}`);
+        }
+    }
+    return parts.join(" ");
+}
+
+// The match key of a lead, the same three values the public form uses. A missing value is empty text.
+function leadParts(entry) {
+    const name = entry.name ?? "";
+    const phone = entry.phone ?? "";
+    const street = entry.street ?? "";
+    return { name, phone, street, keys: [personKey(name), normalizePhone(phone), normalizeAddress(street)] };
+}
+
+function leadKey(entry) {
+    return leadParts(entry).keys.join("|");
+}
+
+// A lead is the typed name, phone and street, and every one of those columns is NOT NULL, so a missing value is
+// stored as empty text. Rows with the same three values share a lead, which is what the public form does too.
+async function writeLeads(client, companyId, entries) {
+    const leads = new Map();
+    for (const entry of entries) {
+        if (leads.has(leadKey(entry)) === false) {
+            leads.set(leadKey(entry), leadParts(entry));
+        }
+    }
+
+    const wanted = [...leads.values()];
+    const { rows } = await client.query(
+        `INSERT INTO leads (name, name_normalized, phone, phone_normalized, address, address_normalized, company_id)
+         SELECT t.name, t.name_normalized, t.phone, t.phone_normalized, t.address, t.address_normalized, $7
+         FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[])
+              AS t(name, name_normalized, phone, phone_normalized, address, address_normalized)
+         ON CONFLICT (company_id, name_normalized, phone_normalized, address_normalized)
+         DO UPDATE SET name = leads.name
+         RETURNING id, name_normalized, phone_normalized, address_normalized`,
+        [
+            wanted.map((lead) => { return lead.name; }),
+            wanted.map((lead) => { return lead.keys[0]; }),
+            wanted.map((lead) => { return lead.phone; }),
+            wanted.map((lead) => { return lead.keys[1]; }),
+            wanted.map((lead) => { return lead.street; }),
+            wanted.map((lead) => { return lead.keys[2]; }),
+            companyId,
+        ],
+    );
+    return new Map(rows.map((row) => {
+        return [`${row.name_normalized}|${row.phone_normalized}|${row.address_normalized}`, row.id];
+    }));
+}
+
+// Each blocked or flagged row becomes a Needs Review request pointing at a lead, the same shape a visitor's
+// request has, so the existing queue and match pages work on it. A request already on file for the same lead,
+// service and day is not made again, so running the import twice does not double the queue.
+async function writeReview(client, plan, { companyId, options, batchId, userId }) {
+    if (plan.review.length === 0) {
+        return { created: 0 };
+    }
+
+    const leadIds = await writeLeads(client, companyId, plan.review);
+    const entries = plan.review.map((entry) => {
+        return { ...entry, leadId: leadIds.get(leadKey(entry)), note: reviewNote(entry, batchId) };
+    });
+
+    const { rows: onFile } = await client.query(
+        `SELECT lead_id, to_char(preferred_date, 'YYYY-MM-DD') AS day FROM service_requests
+         WHERE company_id = $1 AND service_type_id = $2 AND lead_id = ANY($3::int[]) AND customer_id IS NULL`,
+        [companyId, options.serviceTypeId, [...new Set(entries.map((entry) => { return entry.leadId; }))]],
+    );
+    const seen = new Set(onFile.map((row) => {
+        return `${row.lead_id}|${row.day}`;
+    }));
+    const today = new Date().toISOString().slice(0, 10);
+    const todo = [];
+    for (const entry of entries) {
+        const day = entry.date ?? today;
+        if (seen.has(`${entry.leadId}|${day}`) === false) {
+            seen.add(`${entry.leadId}|${day}`);
+            todo.push({ ...entry, day });
+        }
+    }
+
+    for (const group of chunksOf(todo)) {
+        const ids = await allocateIds(client, "service_requests", group.length);
+        await client.query(
+            `INSERT INTO service_requests
+                (id, lead_id, service_type_id, status_id, preferred_date, notes, import_batch_id, company_id)
+             SELECT t.id, t.lead_id, $4, status.id, t.day, t.notes, $5, $6
+             FROM unnest($1::int[], $2::int[], $3::date[], $7::text[]) AS t(id, lead_id, day, notes)
+             CROSS JOIN (SELECT id FROM request_statuses WHERE name = 'Needs Review') AS status`,
+            [
+                ids,
+                group.map((entry) => { return entry.leadId; }),
+                group.map((entry) => { return entry.day; }),
+                options.serviceTypeId, batchId, companyId,
+                group.map((entry) => { return entry.note; }),
+            ],
+        );
+        for (const id of ids) {
+            await addHistory(client, id, "Needs Review", userId ?? null, "Added by spreadsheet import");
+        }
+    }
+
+    return { created: todo.length };
+}
+
 // computePlan(client) re-reads the sheet's rows and classifies them against the database through the
 // transaction's own connection, so the plan that is hashed is the plan that is written. postedHash is the hash
 // the owner saw in the preview. mapping is { sheetId, sheetName, headerRow, columns }, remembered for next time.
@@ -315,12 +440,14 @@ export async function applyImport(pool, companyId, { postedHash, computePlan, co
         await writeAreaUpdates(client, plan, areaIds);
         const jobs = await writeJobs(client, plan, { companyId, propertyIds, customerIds, options, batchId, userId });
 
+        const review = await writeReview(client, plan, { companyId, options, batchId, userId });
+
         const counts = {
             customersCreated: plan.customers.length,
             propertiesCreated: plan.properties.length,
             jobsCreated: jobs.created,
             jobsExisting: jobs.existing,
-            rowsSkipped: plan.skipped.length,
+            rowsSkipped: review.created,
         };
         await ImportBatch.setCounts(client, batchId, counts);
         await ImportBatch.saveMapping(client, companyId, {

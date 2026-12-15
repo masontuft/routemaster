@@ -9,6 +9,9 @@
     <label>Search Customers <input type="search" name="q" value="<%= q %>" maxlength="100"></label>
     <button type="submit">Search</button>
 </form>
+<% if (suggestedPropertyIds.size > 0) { %>
+    <p>A customer already has this street. That property is ticked below.</p>
+<% } %>
 <% if (customers.length === 0) { %>
     <p>No customers found.</p>
 <% } else { %>
@@ -18,7 +21,7 @@
             <fieldset>
                 <legend><%= customer.name %> <%= customer.phone ?? "" %></legend>
                 <% customer.properties.forEach((property) => { %>
-                    <label><input type="radio" name="propertyId" value="<%= property.id %>"> <%= formatAddress(property.street, property.city) %></label><br>
+                    <label><input type="radio" name="propertyId" value="<%= property.id %>"<%= suggestedPropertyIds.has(property.id) ? " checked" : "" %>> <%= formatAddress(property.street, property.city) %><%= suggestedPropertyIds.has(property.id) ? " (same street)" : "" %></label><br>
                 <% }); %>
             </fieldset>
         <% }); %>

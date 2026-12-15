@@ -7,7 +7,7 @@
     <li><%= batch.properties_created %> properties created</li>
     <li><%= batch.jobs_created %> jobs created</li>
     <li><%= batch.jobs_existing %> jobs were already on file</li>
-    <li><%= batch.rows_skipped %> rows were skipped</li>
+    <li><%= batch.rows_skipped %> rows were sent to Needs Review</li>
 </ul>
 <% if (batch.properties_without_city > 0) { %>
     <p><strong><%= batch.properties_without_city %> of the new properties have no city.</strong> Their streets are saved,
@@ -15,6 +15,7 @@
 <% } %>
 <h2>Next Steps</h2>
 <p class="workflow-actions">
+    <% if (batch.rows_skipped > 0) { %><a href="/staff/requests?status=Needs+Review">Review Held Rows</a><% } %>
     <a href="/staff/areas">Set Up Area Days</a>
     <a href="/staff/customers<%= batch.properties_without_city > 0 ? "?needs=city" : "" %>">Review Customers</a>
     <a href="/staff/rebooking">Rebook Customers</a>

@@ -123,6 +123,38 @@ export function validatePreferredDate(value, today = todayString()) {
     return null;
 }
 
+// The typed details of a request waiting in Needs Review. The day only has to be a real date, because an imported row
+// can be from a past season. A phone may be blank; a name and street may not, since matching needs them.
+export function validateHeldRequest(body) {
+    const values = {
+        name: String(body.name ?? "").trim(),
+        phone: String(body.phone ?? "").trim(),
+        address: String(body.address ?? "").trim(),
+        preferredDate: String(body.preferredDate ?? "").trim(),
+    };
+    const errors = [];
+    const parsed = new Date(`${values.preferredDate}T00:00:00Z`);
+
+    if (!values.name || values.name.length > 100) {
+        errors.push("Enter a name of up to 100 characters.");
+    }
+
+    if (values.phone && (values.phone.length > 30 || values.phone.replace(/\D/g, "").length < 10)) {
+        errors.push("Enter a phone number with at least 10 digits, or leave it blank.");
+    }
+
+    if (!values.address || values.address.length > 120) {
+        errors.push("Enter a street address of up to 120 characters.");
+    }
+
+    if (!DATE_PATTERN.test(values.preferredDate) || Number.isNaN(parsed.getTime())
+        || parsed.toISOString().slice(0, 10) !== values.preferredDate) {
+        errors.push("Choose a valid date.");
+    }
+
+    return { values, errors };
+}
+
 export function parseId(value) {
     return /^\d{1,9}$/.test(String(value)) ? Number(value) : null;
 }

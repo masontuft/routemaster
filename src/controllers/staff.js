@@ -6,11 +6,12 @@ import * as Area from "../models/area.js";
 import * as ServiceRequest from "../models/serviceRequest.js";
 import * as ContactMessage from "../models/contactMessage.js";
 import * as AccessLink from "../models/accessLink.js";
+import { normalizeAddress } from "../utils/normalize.js";
 import { notFound, forbidden } from "../utils/errors.js";
 import { editableFields, refusedFields } from "../utils/permissions.js";
 import {
-    parseId, validatePreferredDate, validateProperty, validateCustomerEdit, validatePropertyEdit, validateAreaName,
-    todayString,
+    parseId, validatePreferredDate, validateHeldRequest, validateProperty, validateCustomerEdit, validatePropertyEdit,
+    validateAreaName, todayString,
 } from "../utils/validation.js";
 import { STATUSES, allowedNext } from "../utils/transitions.js";
 import { companyOf } from "../utils/company.js";
@@ -146,15 +147,42 @@ export async function setReferrer(req, res) {
     res.redirect(`/staff/requests/${request.id}`);
 }
 
+// Customers who already have the street the visitor or the spreadsheet gave, so the likely match is offered first
+// and ticked. The street key is the one the import preview uses.
+async function suggestedFor(db, companyId, request) {
+    const street = normalizeAddress(request.lead_address ?? "");
+    const onStreet = street === "" ? [] : await Property.listByNormalizedAddresses(db, companyId, [street]);
+    const customers = [];
+
+    for (const id of new Set(onStreet.map((property) => {
+        return property.customer_id;
+    }))) {
+        customers.push(await Customer.findById(db, companyId, id));
+    }
+
+    return {
+        customers,
+        propertyIds: new Set(onStreet.map((property) => {
+            return property.id;
+        })),
+    };
+}
+
 async function renderMatch(req, res, request, { errors = [], status = 200 } = {}) {
     const db = req.app.locals.db;
     const q = String(req.query.q ?? request.lead_name ?? "").trim().slice(0, 100);
-    const customers = await Customer.search(db, companyOf(req), q);
+    const suggested = await suggestedFor(db, companyOf(req), request);
+    const found = await Customer.search(db, companyOf(req), q);
+    const customers = [...suggested.customers, ...found.filter((customer) => {
+        return suggested.customers.every((other) => {
+            return other.id !== customer.id;
+        });
+    })];
     const properties = await Property.listForCustomers(db, customers.map((customer) => {
         return customer.id;
     }));
     res.status(status).render("staff/match", {
-        title: `Match Request ${request.id}`, request, q, errors,
+        title: `Match Request ${request.id}`, request, q, errors, suggestedPropertyIds: suggested.propertyIds,
         customers: customers.map((customer) => {
             return {
                 ...customer,
@@ -164,6 +192,70 @@ async function renderMatch(req, res, request, { errors = [], status = 200 } = {}
             };
         }),
     });
+}
+
+const HELD_ERRORS = {
+    transition: "Only a request that is waiting in Needs Review can be edited.",
+    duplicate: "Another waiting entry already has this name, phone and street. Match or cancel that one instead.",
+};
+
+function heldValues(request) {
+    return {
+        name: request.lead_name, phone: request.lead_phone, address: request.lead_address,
+        preferredDate: request.preferred_date,
+    };
+}
+
+async function loadHeld(req) {
+    const request = await loadRequest(req);
+
+    if (request.status !== "Needs Review" || request.customer_id) {
+        return null;
+    }
+
+    return request;
+}
+
+async function renderHeldEdit(req, res, request, { values, errors = [], status = 200 }) {
+    res.status(status).render("staff/request-edit", { title: `Edit Request ${request.id}`, request, values, errors });
+}
+
+export async function showHeldEdit(req, res) {
+    const request = await loadHeld(req);
+
+    if (!request) {
+        return res.redirect(`/staff/requests/${parseId(req.params.id)}`);
+    }
+
+    await renderHeldEdit(req, res, request, { values: heldValues(request) });
+}
+
+export async function updateHeld(req, res) {
+    const request = await loadHeld(req);
+
+    if (!request) {
+        return res.redirect(`/staff/requests/${parseId(req.params.id)}`);
+    }
+
+    const { values, errors } = validateHeldRequest(req.body);
+
+    if (errors.length) {
+        return renderHeldEdit(req, res, request, { values, errors, status: 400 });
+    }
+
+    const result = await Staff.editUnmatched(
+        req.app.locals.db, companyOf(req), request.id, values, req.session.user.id,
+    );
+
+    if (result.error === "not_found") {
+        throw notFound();
+    }
+
+    if (result.error) {
+        return renderHeldEdit(req, res, request, { values, errors: [HELD_ERRORS[result.error]], status: 400 });
+    }
+
+    res.redirect(`/staff/requests/${request.id}`);
 }
 
 export async function showMatch(req, res) {
@@ -203,6 +295,10 @@ export async function matchNew(req, res) {
     const { values, errors } = validateProperty({
         street: request.lead_address, city: req.body.city, zip: req.body.zip,
     });
+
+    if (!request.lead_name) {
+        errors.push("This request has no name. Edit its details before creating a customer.");
+    }
 
     if (errors.length) {
         return renderMatch(req, res, request, { errors, status: 400 });
