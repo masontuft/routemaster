@@ -83,6 +83,54 @@ export async function editCalendarDay(req, res) {
     res.redirect(303, listLocation(req, calendarMonth(req.body.month, day.slice(0, 7)), true));
 }
 
+// Many areas to one day (add), or many areas from one day to another (move, when fromDay is sent). Both come from
+// the same form, whether the areas were ticked and a date typed or dragged onto a calendar day. Every day must be one
+// staff may change today, and both days must be in the rebooking year during rebooking setup.
+export async function assignCalendarDays(req, res) {
+    const db = req.app.locals.db;
+    const ids = [...new Set([].concat(req.body.areaIds ?? []).map(parseId).filter(Boolean))];
+    const day = typeof req.body.day === "string" ? req.body.day : "";
+    const fromDay = typeof req.body.fromDay === "string" ? req.body.fromDay : "";
+    const moving = fromDay !== "";
+    const context = contextFrom(req);
+    const errors = [];
+    const dayError = validatePreferredDate(day);
+    const fromError = moving ? validatePreferredDate(fromDay) : null;
+
+    if (ids.length === 0) {
+        errors.push("Choose at least one area.");
+    } else if (ids.length > Area.MAX_BULK_AREAS) {
+        errors.push(`Choose at most ${Area.MAX_BULK_AREAS} areas at a time.`);
+    }
+
+    if (dayError || fromError) {
+        errors.push(dayError ?? fromError);
+    } else if (moving && fromDay === day) {
+        errors.push("Choose a different day to move to.");
+    } else if (context && ![day, ...(moving ? [fromDay] : [])].every((chosen) => {
+        return chosen.startsWith(`${context.year}-`);
+    })) {
+        errors.push(`Choose service days in ${context.year} for this rebooking setup.`);
+    }
+
+    if (errors.length > 0) {
+        return listPage(req, res, { errors, values: req.body, status: 400, calendarOpen: true });
+    }
+
+    const changed = moving
+        ? (await Area.moveAreasToDay(db, companyOf(req), ids, fromDay, day)).length
+        : await Area.assignAreasToDay(db, companyOf(req), ids, day);
+
+    if (moving && changed === 0) {
+        return listPage(req, res, {
+            errors: ["Those areas are no longer assigned to that day. Refresh and try again."],
+            status: 400, calendarOpen: true,
+        });
+    }
+
+    res.redirect(303, listLocation(req, calendarMonth(req.body.month, day.slice(0, 7)), true));
+}
+
 export async function list(req, res) {
     await listPage(req, res);
 }

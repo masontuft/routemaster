@@ -162,3 +162,84 @@ test("calendar edits require staff authentication and a valid CSRF token", async
     assert.equal((await customer.post(action).type("form").send({ _csrf, ...fields })).status, 403);
     assert.deepEqual(await Area.upcomingDays(db.pool, 1, areaId, todayString()), []);
 });
+
+const ASSIGN = "/staff/areas/calendar/assign";
+const later = new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 10);
+const daysOf = (id) => {
+    return Area.upcomingDays(db.pool, 1, id, todayString());
+};
+
+test("several areas are assigned to one day in one post, and repeats are harmless", async () => {
+    const second = await Area.create(db.pool, 1, "South");
+    await Area.addDays(db.pool, 1, second, [day]);
+
+    const res = await send(staff, ASSIGN, { areaIds: [String(areaId), String(second)], day, month });
+
+    assert.equal(res.status, 303);
+    assert.ok(res.headers.location.includes(`month=${month}`) && res.headers.location.includes("calendar=open"));
+    assert.deepEqual(await daysOf(areaId), [day]);
+    assert.deepEqual(await daysOf(second), [day]);
+});
+
+test("dragging assignments to another day moves them together and leaves other days alone", async () => {
+    const second = await Area.create(db.pool, 1, "South");
+    await Area.addDays(db.pool, 1, areaId, [day, later]);
+    await Area.addDays(db.pool, 1, second, [day]);
+
+    const res = await send(staff, ASSIGN, {
+        areaIds: [String(areaId), String(second)], fromDay: day, day: later, month,
+    });
+
+    assert.equal(res.status, 303);
+    assert.deepEqual(await daysOf(areaId), [later]);
+    assert.deepEqual(await daysOf(second), [later]);
+});
+
+test("a move of areas not assigned to the old day changes nothing and says so", async () => {
+    const res = await send(staff, ASSIGN, { areaIds: String(areaId), fromDay: day, day: later, month });
+
+    assert.equal(res.status, 400);
+    assert.match(res.text, /no longer assigned/);
+    assert.deepEqual(await daysOf(areaId), []);
+});
+
+test("bad input assigns nothing: no areas, past or same day, another company's area, a customer", async () => {
+    const other = await db.pool.query(
+        "INSERT INTO companies (name, slug) VALUES ('Other Co', 'other-co') RETURNING id",
+    );
+    const foreign = await Area.create(db.pool, other.rows[0].id, "Foreign");
+    await Area.addDays(db.pool, 1, areaId, [day]);
+
+    const none = await send(staff, ASSIGN, { day, month });
+    const past = await send(staff, ASSIGN, { areaIds: String(areaId), day: "2020-01-01", month });
+    const same = await send(staff, ASSIGN, { areaIds: String(areaId), fromDay: day, day, month });
+    await send(staff, ASSIGN, { areaIds: String(foreign), day, month });
+
+    assert.deepEqual([none.status, past.status, same.status], [400, 400, 400]);
+    assert.deepEqual(await Area.upcomingDays(db.pool, other.rows[0].id, foreign, todayString()), []);
+    assert.deepEqual(await daysOf(areaId), [day]);
+    const customer = request.agent(server);
+    assert.notEqual((await customer.post(ASSIGN).type("form").send({ areaIds: String(areaId), day })).status, 303);
+});
+
+test("the page offers the assign form, drop targets for editable days and a drag handle for assigned ones", async () => {
+    await Area.addDays(db.pool, 1, areaId, [day]);
+
+    const page = await staff.get(`/staff/areas?month=${month}`);
+
+    assert.match(page.text, /action="\/staff\/areas\/calendar\/assign"/);
+    assert.match(page.text, /name="areaIds" value="\d+"/);
+    assert.ok(page.text.includes(`data-drop-day="${day}"`));
+    assert.ok(page.text.includes(`data-from-day="${day}"`));
+    assert.ok(page.text.includes(`data-move-day="${day}"`));
+    assert.ok(page.text.includes('src="/js/areaCalendarDrag.js"'));
+    assert.ok(!page.text.includes('data-drop-day="2020-01-01"'));
+});
+
+test("a refused assign keeps the ticked areas and the form open", async () => {
+    const res = await send(staff, ASSIGN, { areaIds: String(areaId), day: "2020-01-01", month });
+
+    assert.equal(res.status, 400);
+    assert.match(res.text, new RegExp(`name="areaIds" value="${areaId}" checked`));
+    assert.match(res.text, /<summary>Assign Several Areas/);
+});

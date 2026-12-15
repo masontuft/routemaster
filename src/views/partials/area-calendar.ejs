@@ -30,6 +30,35 @@
     <% } else if (areas.length > 0) { %>
         <p>No dates in <%= rebookingContext.year %> are within the next 366 days. Choose a closer year in Rebooking to set up service days.</p>
     <% } %>
+    <% if (areas.length > 0 && minDay <= maxDay) { %>
+        <% const pickedAreas = [].concat(values.areaIds ?? []).map(String); %>
+        <details class="calendar-editor"<%= errors.length > 0 && values.areaIds !== undefined ? " open" : "" %>>
+            <summary>Assign Several Areas</summary>
+            <form method="post" action="/staff/areas/calendar/assign" id="assign-areas-form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <%- include("rebooking-context") %>
+                <input type="hidden" name="month" value="<%= calendar.month %>">
+                <input type="hidden" name="fromDay" value="">
+                <fieldset>
+                    <legend>Areas</legend>
+                    <ul class="area-chips">
+                        <% areas.forEach((area) => { %>
+                            <li>
+                                <label data-area-chip data-area-id="<%= area.id %>">
+                                    <input type="checkbox" name="areaIds" value="<%= area.id %>"<%= pickedAreas.includes(String(area.id)) ? " checked" : "" %>>
+                                    <%= area.name %>
+                                </label>
+                            </li>
+                        <% }); %>
+                    </ul>
+                </fieldset>
+                <label for="assign-day">Date</label>
+                <input id="assign-day" name="day" type="date" min="<%= minDay %>" max="<%= maxDay %>" value="<%= values.areaIds !== undefined && !values.fromDay ? values.day : '' %>" required>
+                <button type="submit" class="secondary">Assign Selected Areas</button>
+                <p data-drag-hint hidden>Drag ticked areas onto a day below. Drag an area's assignment, or a date that has areas, to move it to another day.</p>
+            </form>
+        </details>
+    <% } %>
     <p>Adding a day makes it available for customer scheduling. Removing an assignment does not cancel existing requests or routes.</p>
     <% if (!calendar.hasAssignments) { %><p>No areas assigned this month.</p><% } %>
     <div class="calendar-weekdays" aria-hidden="true">
@@ -37,15 +66,15 @@
     </div>
     <ol class="calendar-days calendar-offset-<%= calendar.offset %>" aria-label="<%= calendar.label %> Area Assignments">
         <% calendar.days.forEach((date) => { %>
-            <li class="calendar-day<%= date.areas.length === 0 ? ' calendar-day-empty' : '' %>">
-                <a class="calendar-date" href="/staff/day-board?day=<%= date.day %>"<%- date.day === calendar.today ? ' aria-current="date"' : '' %>>
+            <li class="calendar-day<%= date.areas.length === 0 ? ' calendar-day-empty' : '' %>"<%- date.day >= minDay && date.day <= maxDay ? ` data-drop-day="${date.day}"` : "" %>>
+                <a class="calendar-date" href="/staff/day-board?day=<%= date.day %>"<%- date.day === calendar.today ? ' aria-current="date"' : '' %><%- date.areas.length > 0 && date.day >= minDay && date.day <= maxDay ? ` data-move-day="${date.day}" data-area-ids="${date.areas.map((area) => area.id).join(",")}"` : "" %>>
                     <time datetime="<%= date.day %>"><span class="calendar-date-number" aria-hidden="true"><%= date.number %></span><span class="calendar-date-label"><%= date.label %></span></time>
                     <% if (date.day === calendar.today) { %><span>Today</span><% } %>
                 </a>
                 <% if (date.areas.length > 0) { %>
                     <ul class="calendar-assignments">
                         <% date.areas.forEach((area) => { %>
-                            <li>
+                            <li<%- date.day >= minDay && date.day <= maxDay ? ` data-assignment data-area-id="${area.id}" data-from-day="${date.day}"` : "" %>>
                                 <a href="/staff/areas/<%= area.id %><%= rebookingContext?.query ?? '' %>"><%= area.name %></a>
                                 <% if (date.day >= minDay && date.day <= maxDay) { %>
                                     <form method="post" action="/staff/areas/calendar/days">
