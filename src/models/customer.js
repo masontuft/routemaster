@@ -159,25 +159,54 @@ export async function ensureUser(pool, customerId) {
     });
 }
 
-// Normalized search terms contain only letters, digits and spaces, so they cannot carry LIKE wildcards.
-// needsCity keeps only customers with a property that has no city. An empty search lists the first 50 customers.
-// A phone term needs 3 digits to count.
-export async function search(pool, companyId, term, { needsCity = false } = {}) {
+// The FROM and WHERE shared by the customer search and its count. Normalized search terms contain only letters, digits
+// and spaces, so they cannot carry LIKE wildcards. needsCity keeps only customers with a property that has no city.
+// A phone term needs 3 digits to count. Parameters $1 to $5; a caller adds its own after them.
+function customerSearch(companyId, term, needsCity) {
     const digits = normalizePhone(term);
+    return {
+        sql: `FROM customers
+              LEFT JOIN properties ON properties.customer_id = customers.id
+              WHERE customers.company_id = $5
+                AND (customers.name_normalized LIKE $1
+                 OR ($2::text IS NOT NULL AND customers.phone_normalized LIKE $2::text)
+                 OR properties.address_normalized LIKE $3)
+                AND ($4::boolean = false OR (properties.id IS NOT NULL AND properties.city IS NULL))`,
+        params: [
+            `%${normalizePersonName(term)}%`, digits.length >= 3 ? `%${digits}%` : null, `%${normalizeAddress(term)}%`,
+            needsCity, companyId,
+        ],
+    };
+}
+
+// The orders the customer list can be put in; see PROPERTY_SORTS for why a key and not text. The first is the default.
+// SELECT DISTINCT needs every ORDER BY column in the select list, and these are.
+export const CUSTOMER_SORTS = {
+    name: { label: "Name, A to Z", order: "customers.name, customers.id" },
+    "name-desc": { label: "Name, Z to A", order: "customers.name DESC, customers.id DESC" },
+};
+
+// An empty search lists every customer. limit and offset page through the result in the chosen order (an unknown sort
+// key means the default).
+export async function search(pool, companyId, term, { needsCity = false, sort = "name", limit = 50, offset = 0 } = {}) {
+    const { sql, params } = customerSearch(companyId, term, needsCity);
+    const { order } = Object.hasOwn(CUSTOMER_SORTS, sort) ? CUSTOMER_SORTS[sort] : CUSTOMER_SORTS.name;
     const { rows } = await pool.query(
         `SELECT DISTINCT customers.id, customers.name, customers.phone
-         FROM customers
-         LEFT JOIN properties ON properties.customer_id = customers.id
-         WHERE customers.company_id = $5
-           AND (customers.name_normalized LIKE $1
-            OR ($2::text IS NOT NULL AND customers.phone_normalized LIKE $2::text)
-            OR properties.address_normalized LIKE $3)
-           AND ($4::boolean = false OR (properties.id IS NOT NULL AND properties.city IS NULL))
-         ORDER BY customers.name, customers.id
-         LIMIT 50`,
-        [`%${normalizePersonName(term)}%`, digits.length >= 3 ? `%${digits}%` : null, `%${normalizeAddress(term)}%`, needsCity, companyId],
+         ${sql}
+         ORDER BY ${order}
+         LIMIT $6 OFFSET $7`,
+        [...params, limit, offset],
     );
     return rows;
+}
+
+// How many customers the same search matches. DISTINCT, because a customer with several properties joins to
+// several rows.
+export async function countSearch(pool, companyId, term, { needsCity = false } = {}) {
+    const { sql, params } = customerSearch(companyId, term, needsCity);
+    const { rows } = await pool.query(`SELECT count(DISTINCT customers.id)::int AS total ${sql}`, params);
+    return rows[0].total;
 }
 
 // Read-only lookups for the import preview. Each is one query for the whole list.

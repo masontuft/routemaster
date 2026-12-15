@@ -1,4 +1,5 @@
 import { normalizeAddress } from "../utils/normalize.js";
+import { normalizePersonName } from "../utils/personName.js";
 
 export async function create(pool, customerId, { street, city, zip, notes }) {
     const { rows } = await pool.query(
@@ -86,6 +87,67 @@ export async function update(pool, companyId, id, fields) {
         values,
     );
     return result.rowCount === 1;
+}
+
+// The FROM and WHERE shared by the property list and its count, so the two can never disagree about what matches.
+// A property has no company of its own, so the join to customers is also the company filter. The area is a LEFT JOIN,
+// so a property with no area still appears. A search term matches the customer's name, the street or the city, each as
+// a partial match. The name and street are compared in their normalized form (the stored columns), the city as typed
+// with LIKE wildcards escaped. A blank term adds no filter at all, because a city test would otherwise drop every
+// property that has no city. Parameters $1 to $5; a caller adds its own after them.
+function companyPropertySearch(companyId, term) {
+    const search = String(term).trim();
+    const city = search.replace(/[\\%_]/g, "\\$&");
+    // A term such as "%" normalizes to nothing, and "%%" would match every row. NULL matches none.
+    const like = (normalized) => {
+        return normalized === "" ? null : `%${normalized}%`;
+    };
+    return {
+        sql: `FROM properties
+              JOIN customers ON customers.id = properties.customer_id AND customers.company_id = $1
+              LEFT JOIN subdivisions ON subdivisions.id = properties.subdivision_id
+              WHERE $2::text = ''
+                 OR customers.name_normalized LIKE $3
+                 OR properties.address_normalized LIKE $4
+                 OR properties.city ILIKE $5`,
+        params: [
+            companyId, search, like(normalizePersonName(search)), like(normalizeAddress(search)), `%${city}%`,
+        ],
+    };
+}
+
+// The orders the property list can be put in. The key comes from the query string, but only these keys are ever used,
+// and the ORDER BY text is ours, so no request text reaches the SQL. Empty cities and areas sort last, and the id
+// breaks ties so a page never repeats a row. The first key is the default.
+export const PROPERTY_SORTS = {
+    street: { label: "Street, A to Z", order: "properties.street, properties.id" },
+    customer: { label: "Customer, A to Z", order: "customers.name, properties.street, properties.id" },
+    city: { label: "City, A to Z", order: "properties.city ASC NULLS LAST, properties.street, properties.id" },
+    area: { label: "Area, A to Z", order: "subdivisions.name ASC NULLS LAST, properties.street, properties.id" },
+};
+
+// One page of a company's properties, each with its customer and area, in the chosen order (an unknown sort key means
+// the default).
+export async function listForCompany(pool, companyId, { term = "", sort = "street", limit = 50, offset = 0 } = {}) {
+    const { sql, params } = companyPropertySearch(companyId, term);
+    const { order } = Object.hasOwn(PROPERTY_SORTS, sort) ? PROPERTY_SORTS[sort] : PROPERTY_SORTS.street;
+    const { rows } = await pool.query(
+        `SELECT properties.id, properties.street, properties.city, properties.zip,
+                customers.id AS customer_id, customers.name AS customer_name,
+                subdivisions.name AS area_name
+         ${sql}
+         ORDER BY ${order}
+         LIMIT $6 OFFSET $7`,
+        [...params, limit, offset],
+    );
+    return rows;
+}
+
+// How many properties the same search matches, for the page links.
+export async function countForCompany(pool, companyId, { term = "" } = {}) {
+    const { sql, params } = companyPropertySearch(companyId, term);
+    const { rows } = await pool.query(`SELECT count(*)::int AS total ${sql}`, params);
+    return rows[0].total;
 }
 
 export async function listForCustomer(pool, customerId) {

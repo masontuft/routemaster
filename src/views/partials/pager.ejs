@@ -1,0 +1,19 @@
+<%# Page links for a list page. Needs page, totalPages, pages (from pageList) and pageUrl(number) from the controller.
+   A page that shows it twice passes pagerLabel, so the two landmarks have different names. %>
+<% if (totalPages > 1) { %>
+    <nav class="pager" aria-label="<%= locals.pagerLabel ?? "Pages" %>">
+        <% if (page > 1) { %><a href="<%= pageUrl(page - 1) %>" rel="prev">Previous</a><% } %>
+        <ol>
+            <% pages.forEach((item) => { %>
+                <% if (item === "…") { %>
+                    <li aria-hidden="true">…</li>
+                <% } else if (item === page) { %>
+                    <li><span aria-current="page"><span class="visually-hidden">Page </span><%= item %></span></li>
+                <% } else { %>
+                    <li><a href="<%= pageUrl(item) %>"><span class="visually-hidden">Page </span><%= item %></a></li>
+                <% } %>
+            <% }); %>
+        </ol>
+        <% if (page < totalPages) { %><a href="<%= pageUrl(page + 1) %>" rel="next">Next</a><% } %>
+    </nav>
+<% } %>

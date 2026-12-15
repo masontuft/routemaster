@@ -65,7 +65,7 @@ Completed and Cancelled are final for a request, not for the customer record. Re
 
 ## Moving between staff tasks
 
-The existing staff screens and owner import screens share a **Staff Workflow** navigation row: Customers, Areas & Days, Rebooking, Send Links, Messenger, Requests, Day Board and Routes. Owners also see Import. The current section is marked, and the links wrap on phones. Customer and public pages do not show this navigation.
+The existing staff screens and owner import screens share a **Staff Workflow** navigation row: Customers, Properties, Areas & Days, Rebooking, Send Links, Messenger, Requests, Day Board and Routes. Owners also see Import. Staff pages use a wider layout so the row fits on one line on a desktop. The current section is marked, and the links wrap on phones. Customer and public pages do not show this navigation.
 
 An area's page links straight to Messenger, manual scheduling links and rebooking with that area selected. Each area day opens the day board or route builder for that date. The link-preview and Messenger-preview pages link back to that area's days. The day board and route builder link to each other with their displayed date, including after a booking submission. Request details use the scheduled date when present, otherwise the preferred date, to open the day board; scheduled requests also link to that day's route.
 
@@ -198,6 +198,7 @@ Review submissions reject a filled hidden honeypot with 403 before validating or
 
 | Date | Change |
 | --- | --- |
+| 2026-12-15 | Staff get a Properties page at `/staff/properties`: each property with its customer, address, city, ZIP code and area, searchable by customer, street or city, and sortable A to Z by street, customer, city or area. It and the Customers list (sortable by name, A to Z or Z to A) show 50 rows a page with numbered page links above and below the list. Read-only apart from the existing edit link. No role or request rule changed; other steps were not re-read, so the "Last verified" date is unchanged. |
 | 2026-12-15 | Staff can assign several areas to one calendar date, or move areas to another date, at `/staff/areas/calendar/assign`, and drag areas and assignments onto calendar days when scripts run. Same today-through-366-days and rebooking-year limits as single edits. No role or request rule changed; other steps were not re-read, so the "Last verified" date is unchanged. |
 | 2026-12-15 | The Day Board can add or remove an area for its date at `/staff/day-board/areas`, within the same today-through-366-days limit as the Areas calendar. No role or request rule changed; other steps were not re-read, so the "Last verified" date is unchanged. |
 | 2026-12-09 | The front page at `/` lists every company and links to its pages. The older `/schedule`, `/reviews`, `/services` and `/contact` addresses go on to the first company's pages, and `/register` goes to the front page. Roles and request rules did not change; other steps were not re-read, so the "Last verified" date is unchanged. |
@@ -207,6 +208,5 @@ Review submissions reject a filled hidden honeypot with 403 before validating or
 | 2026-12-03 | Added an embedded Mermaid overview of the existing customer lifecycle, public-form matching, request statuses, tentative bookings and next-season rebooking. No page, role or process rule changed; the full-document verification date is unchanged. |
 | 2026-12-03 | Generic scheduling (both steps), reviews and contact reject a filled hidden honeypot before submission validation or writes. Company-specific contact and scheduling use the same rule. No page or role changed; the other steps were not re-verified. |
 | 2026-11-23 | A Messenger batch can be staged again only once (migration 035 adds `restaged_from`): a second try, from a double click, a refresh or another tab, is refused and points at the batch the first made, and the two batch pages link to each other. Other steps were not re-read, so the "Last verified" date is unchanged. |
-| 2026-11-23 | Staff can stage a Messenger batch again from `/staff/messenger-batches/:id` (a new batch for everyone not marked sent, with a new link; the old batch's link stops opening). A required checkbox guards against texting customers Messenger never reported on twice. Other steps were not re-read, so the "Last verified" date is unchanged. |
 
 The last 10 changes. Older rows are in git history.

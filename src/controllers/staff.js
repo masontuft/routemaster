@@ -1,3 +1,4 @@
+import { URLSearchParams } from "node:url";
 import * as Staff from "../models/staff.js";
 import * as Customer from "../models/customer.js";
 import * as Property from "../models/property.js";
@@ -13,6 +14,41 @@ import {
 } from "../utils/validation.js";
 import { STATUSES, allowedNext } from "../utils/transitions.js";
 import { companyOf } from "../utils/company.js";
+import { pageList } from "../utils/pagination.js";
+
+const PAGE_SIZE = 50;
+
+// Turns a total into the page to show. A missing or bad page number means page 1, and one past the end means the last
+// page, so a link that has gone stale (rows deleted since) still lands on a real page. Returns what a list view needs
+// for its pager, plus the offset for the query.
+const pagingFor = (requested, total) => {
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const page = Math.min(parseId(requested) || 1, totalPages);
+    return { page, totalPages, pages: pageList(page, totalPages), offset: (page - 1) * PAGE_SIZE };
+};
+
+// The sort the request asked for, or the first (default) one when it is missing or not on the list.
+const sortFrom = (value, sorts) => {
+    return typeof value === "string" && Object.hasOwn(sorts, value) ? value : Object.keys(sorts)[0];
+};
+
+// The dropdown's choices, as [key, label] pairs.
+const sortChoices = (sorts) => {
+    return Object.entries(sorts).map(([key, { label }]) => {
+        return [key, label];
+    });
+};
+
+// Builds the link for a page number, keeping the search fields and leaving page 1 bare.
+const pageUrlFor = (path, fields) => {
+    return (number) => {
+        const query = new URLSearchParams(Object.entries({ ...fields, ...(number > 1 && { page: number }) })
+            .filter(([, value]) => {
+                return value !== "";
+            }));
+        return query.size > 0 ? `${path}?${query}` : path;
+    };
+};
 
 const TRANSITION_ERRORS = {
     not_found: null,
@@ -177,10 +213,36 @@ export async function matchNew(req, res) {
 }
 
 export async function listCustomers(req, res) {
+    const db = req.app.locals.db;
     const q = String(req.query.q ?? "").trim().slice(0, 100);
     const needsCity = req.query.needs === "city";
-    const customers = await Customer.search(req.app.locals.db, companyOf(req), q, { needsCity });
-    res.render("staff/customers", { title: "Customers", customers, q, needsCity });
+    const sort = sortFrom(req.query.sort, Customer.CUSTOMER_SORTS);
+    const total = await Customer.countSearch(db, companyOf(req), q, { needsCity });
+    const paging = pagingFor(req.query.page, total);
+    const customers = await Customer.search(db, companyOf(req), q, {
+        needsCity, sort, limit: PAGE_SIZE, offset: paging.offset,
+    });
+    res.render("staff/customers", {
+        title: "Customers", customers, q, needsCity, sort, sortChoices: sortChoices(Customer.CUSTOMER_SORTS), ...paging,
+        pageUrl: pageUrlFor("/staff/customers", {
+            q, ...(needsCity && { needs: "city" }), ...(sort !== "name" && { sort }),
+        }),
+    });
+}
+
+export async function listProperties(req, res) {
+    const db = req.app.locals.db;
+    const term = String(req.query.q ?? "").trim().slice(0, 100);
+    const sort = sortFrom(req.query.sort, Property.PROPERTY_SORTS);
+    const total = await Property.countForCompany(db, companyOf(req), { term });
+    const paging = pagingFor(req.query.page, total);
+    const properties = await Property.listForCompany(db, companyOf(req), {
+        term, sort, limit: PAGE_SIZE, offset: paging.offset,
+    });
+    res.render("staff/properties", {
+        title: "Properties", properties, q: term, sort, sortChoices: sortChoices(Property.PROPERTY_SORTS), ...paging,
+        pageUrl: pageUrlFor("/staff/properties", { q: term, ...(sort !== "street" && { sort }) }),
+    });
 }
 
 async function renderCustomer(req, res, { newLink = null, errors = [], propertyValues = {}, status = 200 } = {}) {
