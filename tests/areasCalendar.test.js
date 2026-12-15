@@ -294,3 +294,34 @@ test("the filter box is offered but hidden until the script runs, and is never s
     assert.ok(!/id="area-filter-input"[^>]*name=/.test(page.text));
     assert.ok(page.text.includes('src="/js/areaChipFilter.js"'));
 });
+
+test("a day shows its first three areas and folds the rest into a show-more section", async () => {
+    const names = ["Delta", "Alpha", "Echo", "Bravo", "Charlie"];
+    for (const name of names) {
+        await Area.addDays(db.pool, 1, await Area.create(db.pool, 1, name), [day]);
+    }
+    await Area.addDays(db.pool, 1, areaId, [month + "-01"]);
+
+    const page = await staff.get(`/staff/areas?month=${month}`);
+    const cell = page.text.split(`data-drop-day="${day}"`)[1].split("</ol>")[0].split('<li class="calendar-day')[0];
+    const [shown, folded] = cell.split('<li class="calendar-more">');
+
+    assert.match(shown, /Alpha[\s\S]*Bravo[\s\S]*Charlie/);
+    assert.ok(!/Delta|Echo/.test(shown));
+    assert.match(folded, new RegExp(`<details id="more-${day}">`));
+    assert.match(folded, /Show 2 more/);
+    assert.match(folded, /Delta[\s\S]*Echo/);
+    assert.equal((cell.match(/data-assignment/g) ?? []).length, 5);
+});
+
+test("a day with three areas or fewer has no show-more section", async () => {
+    for (const name of ["Alpha", "Bravo"]) {
+        await Area.addDays(db.pool, 1, await Area.create(db.pool, 1, name), [day]);
+    }
+    await Area.addDays(db.pool, 1, areaId, [day]);
+
+    const page = await staff.get(`/staff/areas?month=${month}`);
+
+    assert.ok(!page.text.includes('class="calendar-more"'));
+    assert.ok(!page.text.includes(`id="more-${day}"`));
+});

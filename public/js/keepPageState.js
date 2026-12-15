@@ -14,20 +14,32 @@ export function usable(saved, path, now) {
         && now - saved.at <= MAX_AGE_MS;
 }
 
-export function snapshot(path, openFlags, scrollY, now) {
-    return { path, open: openFlags, scrollY, at: now };
+export function snapshot(path, openKeys, scrollY, now) {
+    return { path, open: openKeys, scrollY, at: now };
 }
 
-function sections() {
-    return Array.from(globalThis.document.querySelectorAll("details"));
+// A section is known by its id when it has one (the calendar's "show more" sections come and go as areas move, so
+// their position is not stable), otherwise by its position among the sections that have no id.
+export function keyFor(id, position) {
+    return id ? `id:${id}` : `pos:${position}`;
+}
+
+function keyed() {
+    let position = 0;
+
+    return Array.from(globalThis.document.querySelectorAll("details")).map((section) => {
+        return { section, key: keyFor(section.id, section.id ? -1 : position++) };
+    });
 }
 
 function save() {
-    const flags = sections().map((section) => {
+    const openKeys = keyed().filter(({ section }) => {
         return section.open;
+    }).map(({ key }) => {
+        return key;
     });
     globalThis.sessionStorage.setItem(KEY, JSON.stringify(
-        snapshot(globalThis.location.pathname, flags, globalThis.scrollY, Date.now()),
+        snapshot(globalThis.location.pathname, openKeys, globalThis.scrollY, Date.now()),
     ));
 }
 
@@ -44,11 +56,11 @@ function restore() {
         return;
     }
 
-    sections().forEach((section, index) => {
-        if (saved.open[index] === true) {
+    for (const { section, key } of keyed()) {
+        if (saved.open.includes(key)) {
             section.open = true;
         }
-    });
+    }
 
     // The browser scrolls to the #calendar-heading anchor once the page has loaded, which would undo this, so wait
     // for that and then put the page back where it was.

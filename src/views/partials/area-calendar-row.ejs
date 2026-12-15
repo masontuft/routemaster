@@ -1,0 +1,14 @@
+        <li<%- date.day >= minDay && date.day <= maxDay ? ` data-assignment data-area-id="${area.id}" data-from-day="${date.day}"` : "" %>>
+            <a href="/staff/areas/<%= area.id %><%= rebookingContext?.query ?? '' %>"><%= area.name %></a>
+            <% if (date.day >= minDay && date.day <= maxDay) { %>
+                <form method="post" action="/staff/areas/calendar/days">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <%- include("rebooking-context") %>
+                    <input type="hidden" name="month" value="<%= calendar.month %>">
+                    <input type="hidden" name="areaId" value="<%= area.id %>">
+                    <input type="hidden" name="day" value="<%= date.day %>">
+                    <input type="hidden" name="operation" value="remove">
+                    <button type="submit" class="secondary" aria-label="Remove <%= area.name %> from <%= date.label %>">Remove</button>
+                </form>
+            <% } %>
+        </li>

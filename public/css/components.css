@@ -608,6 +608,29 @@ article p:last-child {
     margin-block-start: var(--space-2);
 }
 
+/* The "show more" row is a wrapper, not an area, so it gets no card of its own. */
+.calendar-assignments > .calendar-more {
+    border: 0;
+    background: none;
+    padding: 0;
+}
+
+.calendar-more summary {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--target-min);
+    cursor: pointer;
+}
+
+.calendar-more-open,
+.calendar-more details[open] .calendar-more-closed {
+    display: none;
+}
+
+.calendar-more details[open] .calendar-more-open {
+    display: inline;
+}
+
 .calendar-assignments form {
     display: block;
 }

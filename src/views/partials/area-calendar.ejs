@@ -1,3 +1,4 @@
+<% const DAY_LIMIT = 3; %>
 <details class="area-calendar areas-section"<%= calendarOpen ? " open" : "" %>>
     <summary><h2 id="calendar-heading">Area Calendar</h2></summary>
     <nav class="workflow-actions" aria-label="Calendar Month">
@@ -94,23 +95,26 @@
                     <% if (date.day === calendar.today) { %><span>Today</span><% } %>
                 </a>
                 <% if (date.areas.length > 0) { %>
+                    <% const shownAreas = date.areas.slice(0, DAY_LIMIT), moreAreas = date.areas.slice(DAY_LIMIT); %>
                     <ul class="calendar-assignments">
-                        <% date.areas.forEach((area) => { %>
-                            <li<%- date.day >= minDay && date.day <= maxDay ? ` data-assignment data-area-id="${area.id}" data-from-day="${date.day}"` : "" %>>
-                                <a href="/staff/areas/<%= area.id %><%= rebookingContext?.query ?? '' %>"><%= area.name %></a>
-                                <% if (date.day >= minDay && date.day <= maxDay) { %>
-                                    <form method="post" action="/staff/areas/calendar/days">
-                                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                                        <%- include("rebooking-context") %>
-                                        <input type="hidden" name="month" value="<%= calendar.month %>">
-                                        <input type="hidden" name="areaId" value="<%= area.id %>">
-                                        <input type="hidden" name="day" value="<%= date.day %>">
-                                        <input type="hidden" name="operation" value="remove">
-                                        <button type="submit" class="secondary" aria-label="Remove <%= area.name %> from <%= date.label %>">Remove</button>
-                                    </form>
-                                <% } %>
-                            </li>
+                        <% shownAreas.forEach((area) => { %>
+                            <%- include("area-calendar-row", { date, area }) %>
                         <% }); %>
+                        <% if (moreAreas.length > 0) { %>
+                            <li class="calendar-more">
+                                <details id="more-<%= date.day %>">
+                                    <summary>
+                                        <span class="calendar-more-closed">Show <%= moreAreas.length %> more<span class="visually-hidden"> areas on <%= date.label %></span></span>
+                                        <span class="calendar-more-open">Show fewer</span>
+                                    </summary>
+                                    <ul class="calendar-assignments">
+                                        <% moreAreas.forEach((area) => { %>
+                                            <%- include("area-calendar-row", { date, area }) %>
+                                        <% }); %>
+                                    </ul>
+                                </details>
+                            </li>
+                        <% } %>
                     </ul>
                 <% } %>
             </li>
