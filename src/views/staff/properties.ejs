@@ -1,0 +1,38 @@
+<%- include("../partials/head") %>
+<h1>Properties</h1>
+<form method="get" action="/staff/properties">
+    <label>Search by Customer, Street or City <input type="search" name="q" value="<%= q %>" maxlength="100"></label>
+    <button type="submit">Search</button>
+</form>
+<% if (properties.length === 0) { %>
+    <p><%= q ? "No properties found." : "No properties yet." %></p>
+<% } else { %>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Address</th>
+                    <th scope="col">City</th>
+                    <th scope="col">ZIP Code</th>
+                    <th scope="col">Area</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <% properties.forEach((property) => { %>
+                    <tr>
+                        <td><a href="/staff/customers/<%= property.customer_id %>"><%= property.customer_name %></a></td>
+                        <td><%= property.street %></td>
+                        <td><%= property.city ?? "—" %></td>
+                        <td><%= property.zip ?? "—" %></td>
+                        <td><%= property.area_name ?? "—" %></td>
+                        <td><a href="/staff/properties/<%= property.id %>/edit">Edit</a></td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    </div>
+<% } %>
+<%- include("../partials/pager") %>
+<%- include("../partials/foot") %>

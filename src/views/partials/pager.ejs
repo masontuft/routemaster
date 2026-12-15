@@ -1,0 +1,8 @@
+<%# Previous and Next links for a list page. Needs page, hasNext and pageUrl(number) from the controller. %>
+<% if (page > 1 || hasNext) { %>
+    <nav class="pager" aria-label="Pages">
+        <% if (page > 1) { %><a href="<%= pageUrl(page - 1) %>" rel="prev">Previous</a><% } %>
+        <span>Page <%= page %></span>
+        <% if (hasNext) { %><a href="<%= pageUrl(page + 1) %>" rel="next">Next</a><% } %>
+    </nav>
+<% } %>

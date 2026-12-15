@@ -25,6 +25,7 @@ router.post("/staff/customers/:id/edit", Staff.updateCustomer);
 router.get("/staff/customers/:id/delete", Staff.showCustomerDelete);
 router.post("/staff/customers/:id/delete", Staff.deleteCustomer);
 router.post("/staff/customers/:id/properties", Staff.addProperty);
+router.get("/staff/properties", Staff.listProperties);
 router.get("/staff/properties/:id/edit", Staff.showPropertyEdit);
 router.post("/staff/properties/:id/edit", Staff.updateProperty);
 router.post("/staff/customers/:id/links", Staff.createLink);

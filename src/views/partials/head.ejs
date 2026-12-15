@@ -61,12 +61,12 @@
             <% } %>
         </nav>
     </header>
-    <main id="main">
-        <%
-            const staffRole = locals.user && ["owner", "dispatcher"].includes(locals.user.role);
-            const workflowPage = here === "/staff" || here.startsWith("/staff/")
-                || here === "/admin/import" || here.startsWith("/admin/import/");
-        %>
+    <%
+        const staffRole = locals.user && ["owner", "dispatcher"].includes(locals.user.role);
+        const workflowPage = here === "/staff" || here.startsWith("/staff/")
+            || here === "/admin/import" || here.startsWith("/admin/import/");
+    %>
+    <main id="main"<%- staffRole && workflowPage ? ' class="main-wide"' : "" %>>
         <% if (staffRole && workflowPage) { %>
             <%
                 // Carry only the context already being displayed by this page. Navigation never submits a form.
@@ -78,7 +78,8 @@
                 const dayQuery = typeof selectedDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(selectedDay)
                     ? `?day=${encodeURIComponent(selectedDay)}` : "";
                 const workflowLinks = [
-                    ["/staff/customers", "Customers", ["/staff/customers", "/staff/properties"]],
+                    ["/staff/customers", "Customers", ["/staff/customers"]],
+                    ["/staff/properties", "Properties", ["/staff/properties"]],
                     [workflowRebooking?.areasUrl ?? (hasArea ? `/staff/areas/${selectedArea}` : "/staff/areas"), "Areas & Days", ["/staff/areas"]],
                     [workflowRebooking?.returnUrl ?? `/staff/rebooking${areaQuery}`, "Rebooking", ["/staff/rebooking"]],
                     [`/staff/link-batches/new${areaQuery}`, "Send Links", ["/staff/link-batches"]],

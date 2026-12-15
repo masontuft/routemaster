@@ -160,9 +160,9 @@ export async function ensureUser(pool, customerId) {
 }
 
 // Normalized search terms contain only letters, digits and spaces, so they cannot carry LIKE wildcards.
-// needsCity keeps only customers with a property that has no city. An empty search lists the first 50 customers.
-// A phone term needs 3 digits to count.
-export async function search(pool, companyId, term, { needsCity = false } = {}) {
+// needsCity keeps only customers with a property that has no city. An empty search lists every customer.
+// limit and offset page through the result; ORDER BY name, id keeps the pages stable. A phone term needs 3 digits.
+export async function search(pool, companyId, term, { needsCity = false, limit = 50, offset = 0 } = {}) {
     const digits = normalizePhone(term);
     const { rows } = await pool.query(
         `SELECT DISTINCT customers.id, customers.name, customers.phone
@@ -174,8 +174,11 @@ export async function search(pool, companyId, term, { needsCity = false } = {}) 
             OR properties.address_normalized LIKE $3)
            AND ($4::boolean = false OR (properties.id IS NOT NULL AND properties.city IS NULL))
          ORDER BY customers.name, customers.id
-         LIMIT 50`,
-        [`%${normalizePersonName(term)}%`, digits.length >= 3 ? `%${digits}%` : null, `%${normalizeAddress(term)}%`, needsCity, companyId],
+         LIMIT $6 OFFSET $7`,
+        [
+            `%${normalizePersonName(term)}%`, digits.length >= 3 ? `%${digits}%` : null, `%${normalizeAddress(term)}%`,
+            needsCity, companyId, limit, offset,
+        ],
     );
     return rows;
 }

@@ -1,3 +1,4 @@
+import { URLSearchParams } from "node:url";
 import * as Staff from "../models/staff.js";
 import * as Customer from "../models/customer.js";
 import * as Property from "../models/property.js";
@@ -13,6 +14,24 @@ import {
 } from "../utils/validation.js";
 import { STATUSES, allowedNext } from "../utils/transitions.js";
 import { companyOf } from "../utils/company.js";
+
+const PAGE_SIZE = 50;
+
+const pageNumber = (value) => {
+    return parseId(value) || 1;
+};
+
+// A list page asks its model for PAGE_SIZE + 1 rows. Getting the extra row back means there is a next page, with no
+// second COUNT query. This builds the Previous and Next links, keeping the search fields and leaving page 1 bare.
+const pageUrlFor = (path, fields) => {
+    return (number) => {
+        const query = new URLSearchParams(Object.entries({ ...fields, ...(number > 1 && { page: number }) })
+            .filter(([, value]) => {
+                return value !== "";
+            }));
+        return query.size > 0 ? `${path}?${query}` : path;
+    };
+};
 
 const TRANSITION_ERRORS = {
     not_found: null,
@@ -179,8 +198,28 @@ export async function matchNew(req, res) {
 export async function listCustomers(req, res) {
     const q = String(req.query.q ?? "").trim().slice(0, 100);
     const needsCity = req.query.needs === "city";
-    const customers = await Customer.search(req.app.locals.db, companyOf(req), q, { needsCity });
-    res.render("staff/customers", { title: "Customers", customers, q, needsCity });
+    const page = pageNumber(req.query.page);
+    const rows = await Customer.search(req.app.locals.db, companyOf(req), q, {
+        needsCity, limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE,
+    });
+    res.render("staff/customers", {
+        title: "Customers", customers: rows.slice(0, PAGE_SIZE), q, needsCity, page,
+        hasNext: rows.length > PAGE_SIZE,
+        pageUrl: pageUrlFor("/staff/customers", { q, ...(needsCity && { needs: "city" }) }),
+    });
+}
+
+export async function listProperties(req, res) {
+    const term = String(req.query.q ?? "").trim().slice(0, 100);
+    const page = pageNumber(req.query.page);
+    const rows = await Property.listForCompany(req.app.locals.db, companyOf(req), {
+        term, limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE,
+    });
+    res.render("staff/properties", {
+        title: "Properties", properties: rows.slice(0, PAGE_SIZE), q: term, page,
+        hasNext: rows.length > PAGE_SIZE,
+        pageUrl: pageUrlFor("/staff/properties", { q: term }),
+    });
 }
 
 async function renderCustomer(req, res, { newLink = null, errors = [], propertyValues = {}, status = 200 } = {}) {

@@ -616,3 +616,12 @@ article p:last-child {
         grid-column-start: 7;
     }
 }
+
+/* Previous and Next links under a long list. */
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block-start: var(--space-4);
+}

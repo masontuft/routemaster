@@ -41,6 +41,11 @@ main {
     padding: var(--space-5) max(var(--space-4), var(--safe-right)) var(--space-8) max(var(--space-4), var(--safe-left));
 }
 
+/* Staff workflow pages are wider so the whole Staff Workflow row fits on one line on a desktop. */
+main.main-wide {
+    max-inline-size: var(--page-width-wide);
+}
+
 h1,
 h2,
 h3,

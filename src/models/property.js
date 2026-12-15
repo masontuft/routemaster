@@ -1,4 +1,5 @@
 import { normalizeAddress } from "../utils/normalize.js";
+import { normalizePersonName } from "../utils/personName.js";
 
 export async function create(pool, customerId, { street, city, zip, notes }) {
     const { rows } = await pool.query(
@@ -86,6 +87,40 @@ export async function update(pool, companyId, id, fields) {
         values,
     );
     return result.rowCount === 1;
+}
+
+// One company's properties for the staff list, each with its customer and area. A property has no company of its own,
+// so the join to customers is also the company filter. The area is a LEFT JOIN, so a property with no area still
+// appears. Ordered by street, then id, so the order is stable between requests and a page never repeats a row.
+// A search term matches the customer's name, the street or the city, each as a partial match. The name and street are
+// compared in their normalized form (the stored columns), the city as typed with LIKE wildcards escaped. A blank term
+// adds no filter at all, because a city test would otherwise drop every property that has no city.
+export async function listForCompany(pool, companyId, { term = "", limit = 50, offset = 0 } = {}) {
+    const search = String(term).trim();
+    const city = search.replace(/[\\%_]/g, "\\$&");
+    // A term such as "%" normalizes to nothing, and "%%" would match every row. NULL matches none.
+    const like = (normalized) => {
+        return normalized === "" ? null : `%${normalized}%`;
+    };
+    const { rows } = await pool.query(
+        `SELECT properties.id, properties.street, properties.city, properties.zip,
+                customers.id AS customer_id, customers.name AS customer_name,
+                subdivisions.name AS area_name
+         FROM properties
+         JOIN customers ON customers.id = properties.customer_id AND customers.company_id = $1
+         LEFT JOIN subdivisions ON subdivisions.id = properties.subdivision_id
+         WHERE $4::text = ''
+            OR customers.name_normalized LIKE $5
+            OR properties.address_normalized LIKE $6
+            OR properties.city ILIKE $7
+         ORDER BY properties.street, properties.id
+         LIMIT $2 OFFSET $3`,
+        [
+            companyId, limit, offset, search,
+            like(normalizePersonName(search)), like(normalizeAddress(search)), `%${city}%`,
+        ],
+    );
+    return rows;
 }
 
 export async function listForCustomer(pool, customerId) {
