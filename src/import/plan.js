@@ -13,8 +13,9 @@ function refId(ref) {
     return ref.id === undefined ? `key:${ref.key}` : `id:${ref.id}`;
 }
 
-// Why a row is left out. A missing city is not a reason: the property is saved with the street and no city.
-function skipReason(row) {
+// Why a row goes to the Needs Review queue instead of becoming a customer. A missing city is not a reason:
+// the property is saved with the street and no city.
+function reviewReason(row) {
     if (row.match.kind === "blocked") {
         return "blocked";
     }
@@ -24,6 +25,24 @@ function skipReason(row) {
     }
 
     return null;
+}
+
+// A row that goes to review keeps what the sheet said, so the owner can fix it in the queue instead of the sheet.
+// A flagged row also carries the customer and property its street already belongs to, as a suggested match.
+function reviewEntry(row, reason) {
+    return {
+        rowNumber: row.rowNumber,
+        reason,
+        issues: row.issues,
+        name: row.name,
+        phone: row.phone,
+        street: row.street,
+        city: row.city,
+        zip: row.zip,
+        date: row.date,
+        notes: row.notes,
+        suggested: reason === "flagged" ? { customerId: row.match.customerId, propertyId: row.match.propertyId } : null,
+    };
 }
 
 function cityFor(row, options) {
@@ -87,7 +106,7 @@ export function hashPlan(plan, context, options) {
         properties: plan.properties,
         areaUpdates: plan.areaUpdates,
         jobs: plan.jobs,
-        skipped: plan.skipped,
+        review: plan.review,
     };
 
     return crypto.createHash("sha256").update(JSON.stringify(canonical(body))).digest("hex");
@@ -96,15 +115,15 @@ export function hashPlan(plan, context, options) {
 // rows: the classified rows from classifyCandidates. options: the parsed import-wide options.
 // context: { sheetId, sheetName, seasonYear }.
 export function buildPlan(rows, options, context) {
-    const skipped = [];
+    const review = [];
     const live = [];
 
     for (const row of rows) {
-        const reason = skipReason(row);
+        const reason = reviewReason(row);
         if (reason === null) {
             live.push(row);
         } else {
-            skipped.push({ rowNumber: row.rowNumber, reason });
+            review.push(reviewEntry(row, reason));
         }
     }
 
@@ -183,7 +202,7 @@ export function buildPlan(rows, options, context) {
         properties: [...properties.values()],
         areaUpdates: [...areaUpdates.values()],
         jobs: [...jobs.values()],
-        skipped,
+        review,
     };
 
     return {
@@ -193,7 +212,7 @@ export function buildPlan(rows, options, context) {
             customersToCreate: plan.customers.length,
             propertiesToCreate: plan.properties.length,
             jobsToCreate: plan.jobs.length,
-            rowsSkipped: skipped.length,
+            rowsForReview: review.length,
             propertiesWithoutCity: plan.properties.filter((property) => {
                 return property.city === null;
             }).length,

@@ -301,12 +301,12 @@ test("the preview sorts rows into outcomes and writes nothing", async () => {
 
     assert.strictEqual(res.status, 200);
     assert.match(res.text, /5 rows read, 0 empty rows skipped/);
-    assert.match(res.text, /1 cannot be imported/);
-    assert.match(res.text, /1 need a decision/);
+    assert.match(res.text, /1 warnings: no name or no street/);
+    assert.match(res.text, /1 warnings: the street belongs to a different customer/);
     assert.match(res.text, /1 are known customers at a new street/);
     assert.match(res.text, /1 are new customers/);
     assert.match(res.text, /1 match a customer and street already on file/);
-    assert.match(res.text, /Needs a Decision \(1\)/);
+    assert.match(res.text, /Warning: Street Belongs to Another Customer \(1\)/);
     assert.match(res.text, /<td>2025-10-14<\/td>/);
     assert.match(res.text, /<td>\$45\.00<\/td>/);
     assert.match(res.text, /Missing street address\./);
@@ -367,7 +367,7 @@ test("the preview says what confirming would do and offers a confirm form with t
     assert.strictEqual(res.status, 200);
     assert.match(res.text, /2 new customers and 2 new properties/);
     assert.match(res.text, /3 jobs, each dated by its own day and marked Completed/);
-    assert.match(res.text, /Skipped: 1 that cannot be imported \(no name or street, or a name to fix\),/);
+    assert.match(res.text, /2 rows go to Needs Review: 1 with no name or street or a name to fix,/);
     assert.match(res.text, /1 on another customer(?:'|&#39;)s street/);
     assert.doesNotMatch(res.text, /have no city/);
     assert.match(res.text, /action="\/admin\/import\/confirm"/);
@@ -532,9 +532,9 @@ test("the preview skips names that need a person, warns on one word, and says ho
     const res = await stepPost(agent, "/admin/import/preview", MAPPING);
 
     assert.strictEqual(res.status, 200);
-    assert.match(res.text, /1 cannot be imported/);
-    assert.match(res.text, /Cannot Import \(1\)/);
-    assert.match(res.text, /Fix these cells in the Google Sheet and run the import again/);
+    assert.match(res.text, /1 warnings: no name or no street/);
+    assert.match(res.text, /Warning: Missing or Unclear Details \(1\)/);
+    assert.match(res.text, /Confirming adds them to Needs Review/);
     assert.match(res.text, /Name: Has (?:'|&#39;)s, so it may be a note about someone(?:'|&#39;)s relative\./);
     assert.match(res.text, /Rental note taken out of the name\./);
     assert.match(res.text, /Name: Is one word, so there may be no surname\./);

@@ -30,17 +30,20 @@ function plan(rows, options = OPTIONS) {
     return buildPlan(rows, options, CONTEXT);
 }
 
-test("blocked and flagged rows are skipped with a reason", () => {
+test("blocked and flagged rows go to review with a reason and what the sheet said", () => {
     const result = plan([
         row(2, {}, { kind: "blocked", customerId: null, propertyId: null }),
         row(3, {}, { kind: "flagged", customerId: 7, propertyId: 8 }),
     ]);
 
-    assert.deepStrictEqual(result.skipped, [
-        { rowNumber: 2, reason: "blocked" },
-        { rowNumber: 3, reason: "flagged" },
+    assert.deepStrictEqual(result.review.map((entry) => {
+        return [entry.rowNumber, entry.reason, entry.suggested];
+    }), [
+        [2, "blocked", null],
+        [3, "flagged", { customerId: 7, propertyId: 8 }],
     ]);
-    assert.strictEqual(result.summary.rowsSkipped, 2);
+    assert.strictEqual(result.review[0].street, "1 Test Street");
+    assert.strictEqual(result.summary.rowsForReview, 2);
     assert.deepStrictEqual([result.customers, result.properties, result.jobs], [[], [], []]);
 });
 
@@ -51,7 +54,7 @@ test("a row with no city anywhere is imported, its property has a null city, and
         row(4, { name: "Cy Sheet", phone: "801-555-0122", street: "3 Test St", city: "Sheetville" }),
     ]);
 
-    assert.deepStrictEqual(result.skipped, []);
+    assert.deepStrictEqual(result.review, []);
     assert.deepStrictEqual(result.properties.map((property) => {
         return property.city;
     }), [null, null, "Sheetville"]);
@@ -93,7 +96,7 @@ test("the default city fills a missing city, and a city in the sheet wins over i
     assert.deepStrictEqual(result.properties.map((property) => {
         return property.city;
     }), ["Defaultville", "Sheetville"]);
-    assert.deepStrictEqual(result.skipped, []);
+    assert.deepStrictEqual(result.review, []);
 });
 
 test("one person on several dated rows is one customer and one property with several jobs", () => {

@@ -320,7 +320,7 @@ export async function applyImport(pool, companyId, { postedHash, computePlan, co
             propertiesCreated: plan.properties.length,
             jobsCreated: jobs.created,
             jobsExisting: jobs.existing,
-            rowsSkipped: plan.skipped.length,
+            rowsSkipped: plan.review.length,
         };
         await ImportBatch.setCounts(client, batchId, counts);
         await ImportBatch.saveMapping(client, companyId, {

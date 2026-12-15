@@ -172,9 +172,9 @@ function contextOf(sheetId, mapping) {
     return { sheetId, sheetName: mapping.sheet.name, seasonYear: mapping.seasonYear };
 }
 
-function skippedBy(plan) {
+function reviewBy(plan) {
     const counts = { blocked: 0, flagged: 0 };
-    for (const entry of plan.skipped) {
+    for (const entry of plan.review) {
         counts[entry.reason] += 1;
     }
     return counts;
@@ -206,8 +206,9 @@ async function previewPage(req, res, { sheetId, mapping, options, errors = [], s
         perKind: PREVIEW_ROWS_PER_KIND,
         plan: plan.summary,
         planHash: plan.hash,
-        skipped: skippedBy(plan),
-        canConfirm: plan.customers.length + plan.properties.length + plan.jobs.length + plan.areaUpdates.length > 0,
+        review: reviewBy(plan),
+        canConfirm: plan.customers.length + plan.properties.length + plan.jobs.length + plan.areaUpdates.length
+            + plan.review.length > 0,
         errors,
     }, status);
 }
