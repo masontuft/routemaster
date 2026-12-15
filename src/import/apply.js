@@ -324,10 +324,6 @@ function leadKey(entry) {
     return leadParts(entry).keys.join("|");
 }
 
-function column(list, pick) {
-    return list.map(pick);
-}
-
 // A lead is the typed name, phone and street, and every one of those columns is NOT NULL, so a missing value is
 // stored as empty text. Rows with the same three values share a lead, which is what the public form does too.
 async function writeLeads(client, companyId, entries) {
@@ -348,12 +344,12 @@ async function writeLeads(client, companyId, entries) {
          DO UPDATE SET name = leads.name
          RETURNING id, name_normalized, phone_normalized, address_normalized`,
         [
-            column(wanted, (lead) => { return lead.name; }),
-            column(wanted, (lead) => { return lead.keys[0]; }),
-            column(wanted, (lead) => { return lead.phone; }),
-            column(wanted, (lead) => { return lead.keys[1]; }),
-            column(wanted, (lead) => { return lead.street; }),
-            column(wanted, (lead) => { return lead.keys[2]; }),
+            wanted.map((lead) => { return lead.name; }),
+            wanted.map((lead) => { return lead.keys[0]; }),
+            wanted.map((lead) => { return lead.phone; }),
+            wanted.map((lead) => { return lead.keys[1]; }),
+            wanted.map((lead) => { return lead.street; }),
+            wanted.map((lead) => { return lead.keys[2]; }),
             companyId,
         ],
     );
@@ -378,7 +374,7 @@ async function writeReview(client, plan, { companyId, options, batchId, userId }
     const { rows: onFile } = await client.query(
         `SELECT lead_id, to_char(preferred_date, 'YYYY-MM-DD') AS day FROM service_requests
          WHERE company_id = $1 AND service_type_id = $2 AND lead_id = ANY($3::int[]) AND customer_id IS NULL`,
-        [companyId, options.serviceTypeId, [...new Set(column(entries, (entry) => { return entry.leadId; }))]],
+        [companyId, options.serviceTypeId, [...new Set(entries.map((entry) => { return entry.leadId; }))]],
     );
     const seen = new Set(onFile.map((row) => {
         return `${row.lead_id}|${row.day}`;
@@ -403,10 +399,10 @@ async function writeReview(client, plan, { companyId, options, batchId, userId }
              CROSS JOIN (SELECT id FROM request_statuses WHERE name = 'Needs Review') AS status`,
             [
                 ids,
-                column(group, (entry) => { return entry.leadId; }),
-                column(group, (entry) => { return entry.day; }),
+                group.map((entry) => { return entry.leadId; }),
+                group.map((entry) => { return entry.day; }),
                 options.serviceTypeId, batchId, companyId,
-                column(group, (entry) => { return entry.note; }),
+                group.map((entry) => { return entry.note; }),
             ],
         );
         for (const id of ids) {

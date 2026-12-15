@@ -37,8 +37,9 @@ const NAME_SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv"]);
 // "c/o" and "n/a" have a one letter side, so they are not joined. Capture 1 is the letters before the slash.
 const JOINT_SLASH = /(\p{L}{2})\s*\/\s*(?=\p{L}{2})/gu;
 
-// "(rental)", "rental", "Rentals", and the 's before it ("Max Sample's rental").
-const RENTAL_MARKER = /(?:['’]s)?\s*\(?\brentals?\b\)?/gi;
+// "(rental)", "rental", "Rentals", and the 's before it ("Max Sample's rental"). The name is tidied first, so a run
+// of spaces is already one space: \s? is enough, and it cannot backtrack over a long run of spaces.
+const RENTAL_MARKER = /(?:['’]s)?\s?\(?\brentals?\b\)?/gi;
 
 // Anything that is not a letter, a mark on a letter, a digit, a space, or one of: ' ’ ‘ . - & ,
 // A slash is not on that list. A joining slash is turned into "and" first, so only a stray one is left to flag.

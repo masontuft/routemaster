@@ -47,7 +47,7 @@ async function loginAs(agent, email, roleName) {
     return post(agent, "/login", "/login", { email, password: "longenough" });
 }
 
-async function staffAgent(roleName = "dispatcher") {
+async function staffAgent(roleName = "owner") {
     const agent = request.agent(server);
     await loginAs(agent, `${roleName}@example.com`, roleName);
     return agent;
@@ -170,4 +170,17 @@ test("a request with no name cannot become a new customer until it is edited", a
     assert.match(res.text, /has no name/);
     assert.strictEqual(await statusOf(id), "Needs Review");
     assert.strictEqual((await pool.query("SELECT 1 FROM customers")).rowCount, 0);
+});
+
+test("a dispatcher cannot edit a held request, and does not see the link", async () => {
+    const id = await unmatchedRequest(BLANK);
+    const agent = await staffAgent("dispatcher");
+
+    assert.strictEqual((await agent.get(`/staff/requests/${id}/edit`)).status, 403);
+    const res = await post(agent, `/staff/requests/${id}`, `/staff/requests/${id}/edit`, {
+        name: "Dee Fixed", phone: "", address: "9 Held Rd", preferredDate: daysAhead(5),
+    });
+    assert.strictEqual(res.status, 403);
+    assert.doesNotMatch((await agent.get(`/staff/requests/${id}`)).text, /Edit Details/);
+    assert.match((await agent.get(`/staff/requests/${id}`)).text, /Match to a Customer/);
 });

@@ -41,7 +41,8 @@ export async function markConverted(db, companyId, id, customerId) {
 // Fixes what was typed, for example a name or street the spreadsheet left blank. The match key is worked out again, so
 // the lead still matches the same person the next time. Only a lead that has not become a customer changes. The
 // unique key can refuse the new details when another lead already has them: that comes back as "duplicate".
-// Returns true, "duplicate", or false when there was nothing to change.
+// Returns true, "duplicate", or false when there was nothing to change. Inside a transaction a "duplicate" has
+// aborted it, so the caller must return at once and run no further query (Staff.editUnmatched does).
 export async function update(db, companyId, id, { name, phone, address }) {
     try {
         const result = await db.query(
