@@ -111,6 +111,56 @@ export async function addDays(pool, companyId, id, days) {
     return result.rowCount;
 }
 
+export const MAX_BULK_AREAS = 200;
+
+// Locks the company's own areas in id order. Removal and the area pages lock one area row the same way, so a bulk
+// change waits for them, and two bulk changes always lock in the same order and cannot deadlock. Returns the ids that
+// really belong to the company, so a forged id of another company is dropped.
+async function lockAreas(client, companyId, areaIds) {
+    const { rows } = await client.query(
+        `SELECT id FROM subdivisions WHERE id = ANY($1::int[]) AND company_id = $2 ORDER BY id FOR UPDATE`,
+        [areaIds.slice(0, MAX_BULK_AREAS), companyId],
+    );
+    return rows.map((row) => {
+        return row.id;
+    });
+}
+
+// Gives every listed area the day. An area that already has it is left alone. Returns how many of the listed areas
+// belong to the company (0 when every id is unknown or another company's), not how many rows were new, so assigning
+// areas that already have the day is a harmless repeat and not an error.
+export async function assignAreasToDay(pool, companyId, areaIds, day) {
+    return withTransaction(pool, async (client) => {
+        const owned = await lockAreas(client, companyId, areaIds);
+        await client.query(
+            `INSERT INTO area_days (subdivision_id, day) SELECT unnest($1::int[]), $2::date ON CONFLICT DO NOTHING`,
+            [owned, day],
+        );
+        return owned.length;
+    });
+}
+
+// Moves each listed area's assignment from one day to another in one transaction, so a move never loses the old day
+// without gaining the new one. An area that is not assigned to fromDay is not moved. An area that already has toDay
+// just loses fromDay. Returns the ids moved. Requests and routes already made for fromDay are left alone.
+export async function moveAreasToDay(pool, companyId, areaIds, fromDay, toDay) {
+    return withTransaction(pool, async (client) => {
+        const owned = await lockAreas(client, companyId, areaIds);
+        const removed = await client.query(
+            `DELETE FROM area_days WHERE subdivision_id = ANY($1::int[]) AND day = $2::date RETURNING subdivision_id`,
+            [owned, fromDay],
+        );
+        const moved = removed.rows.map((row) => {
+            return row.subdivision_id;
+        });
+        await client.query(
+            `INSERT INTO area_days (subdivision_id, day) SELECT unnest($1::int[]), $2::date ON CONFLICT DO NOTHING`,
+            [moved, toDay],
+        );
+        return moved;
+    });
+}
+
 export async function removeDay(pool, companyId, id, day) {
     return withTransaction(pool, async (client) => {
         const area = await client.query(
