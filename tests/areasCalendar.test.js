@@ -254,3 +254,34 @@ test("assigning areas that already have the day is a harmless repeat, not an err
     assert.equal(res.status, 303);
     assert.deepEqual(await daysOf(areaId), [day]);
 });
+
+// The group a chip sits in is the cue for whether the area already has a day in the displayed month.
+function groupOf(html, id) {
+    const sections = html.split('<section class="area-chip-group"').slice(1);
+    const hit = sections.find((section) => {
+        return section.includes(`name="areaIds" value="${id}"`);
+    });
+    return hit?.match(/<h4[^>]*>([^<]+)<\/h4>/)?.[1];
+}
+
+test("areas with a day in the displayed month sit under Assigned, the rest under Not Yet Assigned", async () => {
+    const other = await Area.create(db.pool, 1, "South");
+    await Area.addDays(db.pool, 1, areaId, [day]);
+
+    const page = await staff.get(`/staff/areas?month=${month}`);
+
+    assert.equal(groupOf(page.text, areaId), "Assigned This Month");
+    assert.equal(groupOf(page.text, other), "Not Yet Assigned This Month");
+});
+
+test("the groups follow the displayed month, and an empty group says so", async () => {
+    await Area.addDays(db.pool, 1, areaId, [day]);
+    const [year, monthNumber] = month.split("-").map(Number);
+    const elsewhere = new Date(Date.UTC(year, monthNumber - 1 + 2, 1)).toISOString().slice(0, 7);
+
+    const page = await staff.get(`/staff/areas?month=${elsewhere}`);
+
+    assert.equal(groupOf(page.text, areaId), "Not Yet Assigned This Month");
+    assert.match(page.text, /No areas assigned this month\./);
+    assert.ok(page.text.includes('src="/js/keepPageState.js"'));
+});

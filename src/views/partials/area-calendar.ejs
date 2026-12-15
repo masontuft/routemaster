@@ -39,18 +39,35 @@
                 <%- include("rebooking-context") %>
                 <input type="hidden" name="month" value="<%= calendar.month %>">
                 <input type="hidden" name="fromDay" value="">
-                <fieldset>
+                <fieldset class="area-picker">
                     <legend>Areas</legend>
-                    <ul class="area-chips">
-                        <% areas.forEach((area) => { %>
-                            <li>
-                                <label data-area-chip data-area-id="<%= area.id %>">
-                                    <input type="checkbox" name="areaIds" value="<%= area.id %>"<%= pickedAreas.includes(String(area.id)) ? " checked" : "" %>>
-                                    <%= area.name %>
-                                </label>
-                            </li>
-                        <% }); %>
-                    </ul>
+                    <% const inMonth = new Set(calendar.days.flatMap((date) => {
+                        return date.areas.map((area) => {
+                            return String(area.id);
+                        });
+                    })); %>
+                    <% [
+                        { heading: "Assigned This Month", id: "chips-assigned", empty: "No areas assigned this month.", items: areas.filter((area) => { return inMonth.has(String(area.id)); }) },
+                        { heading: "Not Yet Assigned This Month", id: "chips-unassigned", empty: "Every area has a day this month.", items: areas.filter((area) => { return !inMonth.has(String(area.id)); }) },
+                    ].forEach((group) => { %>
+                        <section class="area-chip-group" aria-labelledby="<%= group.id %>">
+                            <h4 id="<%= group.id %>"><%= group.heading %></h4>
+                            <% if (group.items.length === 0) { %>
+                                <p><%= group.empty %></p>
+                            <% } else { %>
+                                <ul class="area-chips">
+                                    <% group.items.forEach((area) => { %>
+                                        <li>
+                                            <label data-area-chip data-area-id="<%= area.id %>">
+                                                <input type="checkbox" name="areaIds" value="<%= area.id %>"<%= pickedAreas.includes(String(area.id)) ? " checked" : "" %>>
+                                                <%= area.name %>
+                                            </label>
+                                        </li>
+                                    <% }); %>
+                                </ul>
+                            <% } %>
+                        </section>
+                    <% }); %>
                 </fieldset>
                 <label for="assign-day">Date</label>
                 <input id="assign-day" name="day" type="date" min="<%= minDay %>" max="<%= maxDay %>" value="<%= values.areaIds !== undefined && !values.fromDay ? values.day : '' %>" required>
