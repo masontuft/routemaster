@@ -25,6 +25,7 @@
                 </select>
                 <label for="calendar-day">Date</label>
                 <input id="calendar-day" name="day" type="date" min="<%= minDay %>" max="<%= maxDay %>" value="<%= values.operation === 'add' ? values.day : '' %>" required>
+                <%- include("area-calendar-dates") %>
                 <button type="submit" class="secondary">Add Assignment</button>
             </form>
         </details>
@@ -77,6 +78,7 @@
                 </fieldset>
                 <label for="assign-day">Date</label>
                 <input id="assign-day" name="day" type="date" min="<%= minDay %>" max="<%= maxDay %>" value="<%= values.areaIds !== undefined && !values.fromDay ? values.day : '' %>" required>
+                <%- include("area-calendar-dates") %>
                 <button type="submit" class="secondary">Assign Selected Areas</button>
                 <p data-drag-hint hidden>Drag ticked areas onto a day below. Drag an area's assignment, or a date that has areas, to move it to another day.</p>
             </form>

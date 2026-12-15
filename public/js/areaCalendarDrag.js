@@ -110,6 +110,10 @@ export function wire(form, calendar) {
 
             form.elements.day.value = plan.day;
             form.elements.fromDay.value = plan.fromDay;
+            // A drop means this one day, whatever dates were listed in the form.
+            for (const field of form.querySelectorAll('input[name="days"]')) {
+                field.remove();
+            }
             form.requestSubmit();
         });
     }

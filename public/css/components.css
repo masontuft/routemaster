@@ -478,6 +478,34 @@ article p:last-child {
     margin-block: var(--space-1) var(--space-2);
 }
 
+.date-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: var(--space-2) 0;
+    padding: 0;
+}
+
+.date-chips li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-bg);
+}
+
+.date-chips li + li {
+    margin-block-start: 0;
+}
+
+.date-list p {
+    margin-block: var(--space-1);
+}
+
 .area-chip-group {
     inline-size: 100%;
     box-sizing: border-box;

@@ -126,15 +126,22 @@ async function lockAreas(client, companyId, areaIds) {
     });
 }
 
-// Gives every listed area the day. An area that already has it is left alone. Returns how many of the listed areas
-// belong to the company (0 when every id is unknown or another company's), not how many rows were new, so assigning
-// areas that already have the day is a harmless repeat and not an error.
-export async function assignAreasToDay(pool, companyId, areaIds, day) {
+export const MAX_BULK_DAYS = 31;
+// Areas times days in one submit, so a single form post cannot write thousands of rows.
+export const MAX_BULK_ASSIGNMENTS = 1000;
+
+// Gives every listed area every listed day, in one statement and one transaction: all of it or none of it. An area
+// that already has a day is left alone. Returns how many of the listed areas belong to the company (0 when every id is
+// unknown or another company's), not how many rows were new, so assigning areas that already have the days is a
+// harmless repeat and not an error. days: 'YYYY-MM-DD' strings already validated.
+export async function assignAreasToDays(pool, companyId, areaIds, days) {
     return withTransaction(pool, async (client) => {
         const owned = await lockAreas(client, companyId, areaIds);
         await client.query(
-            `INSERT INTO area_days (subdivision_id, day) SELECT unnest($1::int[]), $2::date ON CONFLICT DO NOTHING`,
-            [owned, day],
+            `INSERT INTO area_days (subdivision_id, day)
+             SELECT areas.id, chosen.day FROM unnest($1::int[]) AS areas(id)
+             CROSS JOIN unnest($2::date[]) AS chosen(day) ON CONFLICT DO NOTHING`,
+            [owned, days],
         );
         return owned.length;
     });

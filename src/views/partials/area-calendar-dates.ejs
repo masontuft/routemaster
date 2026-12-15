@@ -1,0 +1,14 @@
+<% const chosen = [].concat(values.days ?? []).filter((value) => { return typeof value === "string" && value !== ""; }); %>
+<div class="date-list" data-date-list>
+    <ul class="date-chips" aria-label="Chosen dates">
+        <% chosen.forEach((chosenDay) => { %>
+            <li>
+                <input type="hidden" name="days" value="<%= chosenDay %>">
+                <span><%= /^\d{4}-\d{2}-\d{2}$/.test(chosenDay) ? dayLabel(chosenDay) : chosenDay %></span>
+                <button type="button" class="secondary" data-remove-date aria-label="Remove <%= chosenDay %>">Remove</button>
+            </li>
+        <% }); %>
+    </ul>
+    <button type="button" class="secondary" data-add-date hidden>Add Date</button>
+    <p data-date-status role="status" aria-live="polite"></p>
+</div>

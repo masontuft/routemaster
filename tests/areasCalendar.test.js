@@ -325,3 +325,93 @@ test("a day with three areas or fewer has no show-more section", async () => {
     assert.ok(!page.text.includes('class="calendar-more"'));
     assert.ok(!page.text.includes(`id="more-${day}"`));
 });
+
+const thirdDay = new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10);
+
+test("several areas are assigned to several dates in one post", async () => {
+    const second = await Area.create(db.pool, 1, "South");
+
+    const res = await send(staff, ASSIGN, {
+        areaIds: [String(areaId), String(second)], days: [thirdDay, day, day], month,
+    });
+
+    assert.equal(res.status, 303);
+    assert.ok(res.headers.location.includes(`month=${day.slice(0, 7)}`));
+    assert.deepEqual(await daysOf(areaId), [day, thirdDay].sort());
+    assert.deepEqual(await daysOf(second), [day, thirdDay].sort());
+});
+
+test("the single date field still works alone, and joins the list when both are sent", async () => {
+    const second = await Area.create(db.pool, 1, "South");
+
+    await send(staff, ASSIGN, { areaIds: String(areaId), day, month });
+    await send(staff, ASSIGN, { areaIds: String(second), days: [thirdDay], day, month });
+
+    assert.deepEqual(await daysOf(areaId), [day]);
+    assert.deepEqual(await daysOf(second), [day, thirdDay].sort());
+});
+
+test("adding one area to several dates adds each once, and removing still takes exactly one date", async () => {
+    const action = "/staff/areas/calendar/days";
+
+    const added = await send(staff, action, { areaId, days: [day, thirdDay], month, operation: "add" });
+    assert.equal(added.status, 303);
+    assert.deepEqual(await daysOf(areaId), [day, thirdDay].sort());
+
+    const refused = await send(staff, action, { areaId, days: [day, thirdDay], month, operation: "remove" });
+    assert.equal(refused.status, 400);
+    assert.match(refused.text, /Choose one date to remove\./);
+    assert.deepEqual(await daysOf(areaId), [day, thirdDay].sort());
+
+    const removed = await send(staff, action, { areaId, day: thirdDay, month, operation: "remove" });
+    assert.equal(removed.status, 303);
+    assert.deepEqual(await daysOf(areaId), [day]);
+});
+
+test("one bad date refuses the whole submit, names the date, and keeps the list on the page", async () => {
+    const second = await Area.create(db.pool, 1, "South");
+
+    for (const [action, fields] of [
+        [ASSIGN, { areaIds: [String(areaId), String(second)] }],
+        ["/staff/areas/calendar/days", { areaId, operation: "add" }],
+    ]) {
+        const res = await send(staff, action, { ...fields, days: [day, "2020-01-01", thirdDay], month });
+
+        assert.equal(res.status, 400);
+        assert.match(res.text, /2020-01-01: Choose a date that is today or later\./);
+        assert.ok(res.text.includes(`name="days" value="${thirdDay}"`));
+    }
+
+    assert.deepEqual(await daysOf(areaId), []);
+    assert.deepEqual(await daysOf(second), []);
+});
+
+test("a move still takes exactly one day, and too many dates or assignments are refused", async () => {
+    await Area.addDays(db.pool, 1, areaId, [day]);
+
+    const move = await send(staff, ASSIGN, { areaIds: String(areaId), fromDay: day, days: [later, thirdDay], month });
+    assert.equal(move.status, 400);
+    assert.match(move.text, /Choose one day to move to\./);
+    assert.deepEqual(await daysOf(areaId), [day]);
+
+    const manyDates = Array.from({ length: 32 }, (_, index) => {
+        return new Date(Date.now() + (index + 1) * 86400000).toISOString().slice(0, 10);
+    });
+    const tooManyDates = await send(staff, ASSIGN, { areaIds: String(areaId), days: manyDates, month });
+    assert.equal(tooManyDates.status, 400);
+    assert.match(tooManyDates.text, /at most 31 dates/);
+
+    const manyAreas = Array.from({ length: 40 }, (_, index) => {
+        return String(index + 1);
+    });
+    const tooManyPairs = await send(staff, ASSIGN, { areaIds: manyAreas, days: manyDates.slice(0, 30), month });
+    assert.equal(tooManyPairs.status, 400);
+    assert.match(tooManyPairs.text, /at most 1000 assignments/);
+});
+
+test("both forms offer the date list and load its script", async () => {
+    const page = await staff.get(`/staff/areas?month=${month}`);
+
+    assert.equal((page.text.match(/data-date-list/g) ?? []).length, 2);
+    assert.ok(page.text.includes('src="/js/dateList.js"'));
+});
