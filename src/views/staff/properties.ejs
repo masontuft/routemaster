@@ -4,6 +4,7 @@
     <label>Search by Customer, Street or City <input type="search" name="q" value="<%= q %>" maxlength="100"></label>
     <button type="submit">Search</button>
 </form>
+<%- include("../partials/pager", { pagerLabel: "Pages, top" }) %>
 <% if (properties.length === 0) { %>
     <p><%= q ? "No properties found." : "No properties yet." %></p>
 <% } else { %>
@@ -34,5 +35,5 @@
         </table>
     </div>
 <% } %>
-<%- include("../partials/pager") %>
+<%- include("../partials/pager", { pagerLabel: "Pages, bottom" }) %>
 <%- include("../partials/foot") %>

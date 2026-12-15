@@ -166,16 +166,36 @@ test("pages hold 50 properties and the links walk between them", async () => {
     assert.ok(!second.text.includes('rel="next"'));
 });
 
-test("a page past the end still offers a way back, and a bad page number means page 1", async () => {
+test("page links number every page and mark the current one", async () => {
+    await addManyProperties();
+
+    const res = await (await agentFor("dispatcher")).get("/staff/properties");
+
+    assert.ok(res.text.includes('href="/staff/properties?page=2"'));
+    assert.ok(res.text.includes('aria-current="page"'));
+    assert.ok(!res.text.includes('href="/staff/properties?page=3"'));
+});
+
+test("a page past the end lands on the last page, and a bad page number means page 1", async () => {
     await addManyProperties();
     const agent = await agentFor("dispatcher");
 
     const past = await agent.get("/staff/properties?page=9");
-    assert.ok(past.text.includes("No properties yet."));
+    assert.ok(past.text.includes("055 Test Road"));
     assert.ok(past.text.includes('rel="prev"'));
+    assert.ok(!past.text.includes('rel="next"'));
 
     const bad = await agent.get("/staff/properties?page=abc");
     assert.ok(bad.text.includes("001 Test Road"));
+});
+
+test("no page links when everything fits on one page", async () => {
+    const ann = await Customer.create(pool, 1, { name: "Ann Lee", phone: "(208) 555-0101" });
+    await Property.create(pool, ann, { street: "12 Oak Street", city: "Rexburg", zip: "83440" });
+
+    const res = await (await agentFor("dispatcher")).get("/staff/properties");
+
+    assert.ok(!res.text.includes('class="pager"'));
 });
 
 test("paging keeps the search term in the links", async () => {
@@ -203,4 +223,32 @@ test("the customers list pages the same way and keeps its city filter", async ()
 
     const filtered = await agent.get("/staff/customers?q=cust&needs=city");
     assert.ok(filtered.text.includes("No customers found."));
+});
+
+test("the customer count counts a customer with several properties once", async () => {
+    const ann = await Customer.create(pool, 1, { name: "Ann Lee", phone: "(208) 555-0101" });
+    await Property.create(pool, ann, { street: "12 Oak Street", city: "Rexburg", zip: "83440" });
+    await Property.create(pool, ann, { street: "14 Oak Street", city: "Rexburg", zip: "83440" });
+
+    assert.strictEqual(await Customer.countSearch(pool, 1, ""), 1);
+    assert.strictEqual(await Customer.countSearch(pool, 2, ""), 0);
+    assert.strictEqual(await Property.countForCompany(pool, 1), 2);
+    assert.strictEqual(await Property.countForCompany(pool, 1, { term: "14 oak" }), 1);
+    assert.strictEqual(await Property.countForCompany(pool, 2), 0);
+});
+
+test("the page links show above and below both lists, with different names", async () => {
+    await addManyProperties();
+    await pool.query(
+        `INSERT INTO customers (name, name_normalized, company_id)
+         SELECT 'Cust ' || lpad(n::text, 3, '0'), 'cust ' || lpad(n::text, 3, '0'), 1 FROM generate_series(1, 55) AS n`,
+    );
+    const agent = await agentFor("dispatcher");
+
+    for (const path of ["/staff/properties", "/staff/customers"]) {
+        const res = await agent.get(path);
+        assert.strictEqual(res.text.split('class="pager"').length - 1, 2, path);
+        assert.ok(res.text.includes('aria-label="Pages, top"'));
+        assert.ok(res.text.includes('aria-label="Pages, bottom"'));
+    }
 });

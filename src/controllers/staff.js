@@ -14,15 +14,20 @@ import {
 } from "../utils/validation.js";
 import { STATUSES, allowedNext } from "../utils/transitions.js";
 import { companyOf } from "../utils/company.js";
+import { pageList } from "../utils/pagination.js";
 
 const PAGE_SIZE = 50;
 
-const pageNumber = (value) => {
-    return parseId(value) || 1;
+// Turns a total into the page to show. A missing or bad page number means page 1, and one past the end means the last
+// page, so a link that has gone stale (rows deleted since) still lands on a real page. Returns what a list view needs
+// for its pager, plus the offset for the query.
+const pagingFor = (requested, total) => {
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const page = Math.min(parseId(requested) || 1, totalPages);
+    return { page, totalPages, pages: pageList(page, totalPages), offset: (page - 1) * PAGE_SIZE };
 };
 
-// A list page asks its model for PAGE_SIZE + 1 rows. Getting the extra row back means there is a next page, with no
-// second COUNT query. This builds the Previous and Next links, keeping the search fields and leaving page 1 bare.
+// Builds the link for a page number, keeping the search fields and leaving page 1 bare.
 const pageUrlFor = (path, fields) => {
     return (number) => {
         const query = new URLSearchParams(Object.entries({ ...fields, ...(number > 1 && { page: number }) })
@@ -196,29 +201,30 @@ export async function matchNew(req, res) {
 }
 
 export async function listCustomers(req, res) {
+    const db = req.app.locals.db;
     const q = String(req.query.q ?? "").trim().slice(0, 100);
     const needsCity = req.query.needs === "city";
-    const page = pageNumber(req.query.page);
-    const rows = await Customer.search(req.app.locals.db, companyOf(req), q, {
-        needsCity, limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE,
+    const total = await Customer.countSearch(db, companyOf(req), q, { needsCity });
+    const paging = pagingFor(req.query.page, total);
+    const customers = await Customer.search(db, companyOf(req), q, {
+        needsCity, limit: PAGE_SIZE, offset: paging.offset,
     });
     res.render("staff/customers", {
-        title: "Customers", customers: rows.slice(0, PAGE_SIZE), q, needsCity, page,
-        hasNext: rows.length > PAGE_SIZE,
+        title: "Customers", customers, q, needsCity, ...paging,
         pageUrl: pageUrlFor("/staff/customers", { q, ...(needsCity && { needs: "city" }) }),
     });
 }
 
 export async function listProperties(req, res) {
+    const db = req.app.locals.db;
     const term = String(req.query.q ?? "").trim().slice(0, 100);
-    const page = pageNumber(req.query.page);
-    const rows = await Property.listForCompany(req.app.locals.db, companyOf(req), {
-        term, limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE,
+    const total = await Property.countForCompany(db, companyOf(req), { term });
+    const paging = pagingFor(req.query.page, total);
+    const properties = await Property.listForCompany(db, companyOf(req), {
+        term, limit: PAGE_SIZE, offset: paging.offset,
     });
     res.render("staff/properties", {
-        title: "Properties", properties: rows.slice(0, PAGE_SIZE), q: term, page,
-        hasNext: rows.length > PAGE_SIZE,
-        pageUrl: pageUrlFor("/staff/properties", { q: term }),
+        title: "Properties", properties, q: term, ...paging, pageUrl: pageUrlFor("/staff/properties", { q: term }),
     });
 }
 

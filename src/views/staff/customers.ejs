@@ -5,6 +5,7 @@
     <label><input type="checkbox" name="needs" value="city"<%= needsCity ? " checked" : "" %>> Only Customers with a Property Missing a City</label>
     <button type="submit">Search</button>
 </form>
+<%- include("../partials/pager", { pagerLabel: "Pages, top" }) %>
 <% if (customers.length === 0) { %>
     <p>No customers found.</p>
 <% } else { %>
@@ -14,5 +15,5 @@
         <% }); %>
     </ul>
 <% } %>
-<%- include("../partials/pager") %>
+<%- include("../partials/pager", { pagerLabel: "Pages, bottom" }) %>
 <%- include("../partials/foot") %>

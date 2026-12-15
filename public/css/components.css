@@ -617,11 +617,49 @@ article p:last-child {
     }
 }
 
-/* Previous and Next links under a long list. */
+/* Page links under a long list: Previous, numbered pages, Next. */
 .pager {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
     margin-block-start: var(--space-4);
+}
+
+.pager ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-inline-size: none;
+}
+
+.pager li {
+    margin: 0;
+}
+
+.pager li a,
+.pager li span[aria-current] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--target-min);
+    min-block-size: var(--target-min);
+    padding-inline: var(--space-2);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-control);
+    text-decoration: none;
+}
+
+.pager li a:hover {
+    background: var(--color-surface);
+    text-decoration: underline;
+}
+
+.pager li span[aria-current] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: var(--weight-strong);
 }
