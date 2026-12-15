@@ -617,6 +617,19 @@ article p:last-child {
     }
 }
 
+/* The Search button and the top page links share one row under the search form. */
+.list-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    margin-block-end: var(--space-4);
+}
+
+.list-actions .pager {
+    margin: 0;
+}
+
 /* Page links under a long list: Previous, numbered pages, Next. */
 .pager {
     display: flex;

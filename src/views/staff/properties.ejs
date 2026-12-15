@@ -1,6 +1,6 @@
 <%- include("../partials/head") %>
 <h1>Properties</h1>
-<form method="get" action="/staff/properties">
+<form method="get" action="/staff/properties" id="list-search">
     <label>Search by Customer, Street or City <input type="search" name="q" value="<%= q %>" maxlength="100"></label>
     <label>Sort By
         <select name="sort">
@@ -9,9 +9,11 @@
             <% }); %>
         </select>
     </label>
-    <button type="submit">Search</button>
 </form>
-<%- include("../partials/pager", { pagerLabel: "Pages, top" }) %>
+<div class="list-actions">
+    <button type="submit" form="list-search">Search</button>
+    <%- include("../partials/pager", { pagerLabel: "Pages, top" }) %>
+</div>
 <% if (properties.length === 0) { %>
     <p><%= q ? "No properties found." : "No properties yet." %></p>
 <% } else { %>

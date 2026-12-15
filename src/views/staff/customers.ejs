@@ -1,6 +1,6 @@
 <%- include("../partials/head") %>
 <h1>Customers</h1>
-<form method="get" action="/staff/customers">
+<form method="get" action="/staff/customers" id="list-search">
     <label>Search by Name, Phone or Address <input type="search" name="q" value="<%= q %>" maxlength="100"></label>
     <label><input type="checkbox" name="needs" value="city"<%= needsCity ? " checked" : "" %>> Only Customers with a Property Missing a City</label>
     <label>Sort By
@@ -10,9 +10,11 @@
             <% }); %>
         </select>
     </label>
-    <button type="submit">Search</button>
 </form>
-<%- include("../partials/pager", { pagerLabel: "Pages, top" }) %>
+<div class="list-actions">
+    <button type="submit" form="list-search">Search</button>
+    <%- include("../partials/pager", { pagerLabel: "Pages, top" }) %>
+</div>
 <% if (customers.length === 0) { %>
     <p>No customers found.</p>
 <% } else { %>
