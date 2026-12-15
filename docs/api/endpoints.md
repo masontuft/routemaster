@@ -7,7 +7,7 @@ The only JSON routes are the two Messenger routes in [Messenger API](#messenger-
 | Method | Path | Role | Fields | What it does |
 | --- | --- | --- | --- | --- |
 | GET | `/` | public | | Lists every company, linking to its pages at `/w/<slug>` |
-| GET | `/health` | public | | Body `ok` (200) when `SELECT 1` succeeds, otherwise 503 |
+| GET | `/health` | public | | Body `ok` (200) when `SELECT 1` succeeds, otherwise 503. Runs before the session and CSRF middleware, so it reads and saves no session. The first failure of an outage is also reported to PostHog when it is configured |
 | GET | `/vendor/posthog.js` | public | | PostHog's browser SDK, served from the installed package for session replay ([ADR 0019](../adr/0019-product-analytics-and-error-tracking-posthog.md)) |
 | GET | `/__dev/boot` | dev reload only | | Boot id as text. 404 when dev reload is off |
 | GET, POST | `/register` | public | `email`, `password`, `confirm` | GET redirects to `/`. POST creates a first-company customer and starts a session |
