@@ -49,7 +49,20 @@ function restore() {
             section.open = true;
         }
     });
-    globalThis.scrollTo(0, saved.scrollY);
+
+    // The browser scrolls to the #calendar-heading anchor once the page has loaded, which would undo this, so wait
+    // for that and then put the page back where it was.
+    const scrollBack = () => {
+        globalThis.requestAnimationFrame(() => {
+            globalThis.scrollTo(0, saved.scrollY);
+        });
+    };
+
+    if (globalThis.document.readyState === "complete") {
+        scrollBack();
+    } else {
+        globalThis.addEventListener("load", scrollBack, { once: true });
+    }
 }
 
 if (globalThis.document && globalThis.sessionStorage) {

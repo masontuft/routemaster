@@ -453,6 +453,16 @@ article p:last-child {
     font-weight: var(--weight-strong);
 }
 
+/* Forms and fieldsets are capped at --form-width globally; the area box should be as wide as the calendar below it. */
+#assign-areas-form,
+.area-picker {
+    max-inline-size: none;
+}
+
+#assign-areas-form input[type="date"] {
+    max-inline-size: var(--form-width);
+}
+
 .area-picker {
     inline-size: 100%;
     box-sizing: border-box;
@@ -482,7 +492,9 @@ article p:last-child {
     padding: 0;
 }
 
-.area-chips label {
+/* Beats the global 44px checkbox-label target so the chips stay compact; 2rem is still well above the 24px minimum. */
+.area-chip-group .area-chips label {
+    min-block-size: 2rem;
     display: flex;
     align-items: center;
     gap: var(--space-1);
@@ -491,6 +503,12 @@ article p:last-child {
     border-radius: var(--radius-control);
     background: var(--color-bg);
     font-size: 0.875rem;
+}
+
+.area-chip-group .area-chips input[type="checkbox"] {
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin-inline-end: 0;
 }
 
 .area-chips label[draggable="true"],
