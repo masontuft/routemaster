@@ -37,3 +37,24 @@ export async function markConverted(db, companyId, id, customerId) {
     );
     return result.rowCount === 1;
 }
+
+// Fixes what was typed, for example a name or street the spreadsheet left blank. The match key is worked out again, so
+// the lead still matches the same person the next time. Only a lead that has not become a customer changes. The
+// unique key can refuse the new details when another lead already has them: that comes back as "duplicate".
+// Returns true, "duplicate", or false when there was nothing to change.
+export async function update(db, companyId, id, { name, phone, address }) {
+    try {
+        const result = await db.query(
+            `UPDATE leads SET name = $3, name_normalized = $4, phone = $5, phone_normalized = $6,
+                              address = $7, address_normalized = $8
+             WHERE id = $1 AND company_id = $2 AND customer_id IS NULL`,
+            [id, companyId, name, personKey(name), phone, normalizePhone(phone), address, normalizeAddress(address)],
+        );
+        return result.rowCount === 1;
+    } catch (error) {
+        if (error.code === "23505") {
+            return "duplicate";
+        }
+        throw error;
+    }
+}

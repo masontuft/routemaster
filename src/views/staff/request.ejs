@@ -30,7 +30,10 @@
     <button type="submit">Save Referrer</button>
 </form>
 <% if (request.status === "Needs Review") { %>
-    <p><a href="/staff/requests/<%= request.id %>/match">Match to a Customer</a></p>
+    <p class="workflow-actions">
+        <a href="/staff/requests/<%= request.id %>/edit">Edit Details</a>
+        <a href="/staff/requests/<%= request.id %>/match">Match to a Customer</a>
+    </p>
 <% } %>
 <% if (request.tentative && request.status === "Scheduled") { %>
     <form method="post" action="/staff/requests/<%= request.id %>/confirm">

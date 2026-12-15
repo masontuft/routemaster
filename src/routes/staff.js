@@ -15,6 +15,8 @@ router.get("/staff/requests/:id", Staff.showRequest);
 router.post("/staff/requests/:id/status", Staff.changeStatus);
 router.post("/staff/requests/:id/confirm", Staff.confirmTentative);
 router.post("/staff/requests/:id/referrer", Staff.setReferrer);
+router.get("/staff/requests/:id/edit", Staff.showHeldEdit);
+router.post("/staff/requests/:id/edit", Staff.updateHeld);
 router.get("/staff/requests/:id/match", Staff.showMatch);
 router.post("/staff/requests/:id/match", Staff.matchExisting);
 router.post("/staff/requests/:id/match/new", Staff.matchNew);
