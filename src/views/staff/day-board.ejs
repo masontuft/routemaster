@@ -20,6 +20,42 @@
         <% }); %>
     </ul>
 <% } %>
+<h2>Areas Working <%= day %></h2>
+<% if (dayAreas.assigned.length === 0) { %>
+    <p>No area is assigned to this day.</p>
+<% } else { %>
+    <ul>
+        <% dayAreas.assigned.forEach((area) => { %>
+            <li>
+                <a href="/staff/areas/<%= area.id %>"><%= area.name %></a>
+                <% if (day >= today) { %>
+                    <form method="post" action="/staff/day-board/areas" style="display:inline">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <input type="hidden" name="day" value="<%= day %>">
+                        <input type="hidden" name="areaId" value="<%= area.id %>">
+                        <input type="hidden" name="operation" value="remove">
+                        <button type="submit">Remove</button>
+                    </form>
+                <% } %>
+            </li>
+        <% }); %>
+    </ul>
+<% } %>
+<% if (day >= today && dayAreas.available.length > 0) { %>
+    <form method="post" action="/staff/day-board/areas">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="day" value="<%= day %>">
+        <input type="hidden" name="operation" value="add">
+        <label for="add-area">Add an area to this day</label>
+        <select id="add-area" name="areaId" required>
+            <option value="">Choose an area</option>
+            <% dayAreas.available.forEach((area) => { %>
+                <option value="<%= area.id %>"><%= area.name %></option>
+            <% }); %>
+        </select>
+        <button type="submit">Add Area</button>
+    </form>
+<% } %>
 <h2>Waiting for <%= day %></h2>
 <% if (board.waiting.length === 0) { %>
     <p>No requests are waiting for this day.</p>

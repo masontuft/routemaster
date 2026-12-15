@@ -40,6 +40,27 @@ export async function forDay(pool, companyId, day) {
     return { waiting: waiting.rows, booked: booked.rows };
 }
 
+// Areas assigned to the day and areas that are not, so staff can assign more from the board. Both lists are company
+// scoped through the area's own company, and an area never appears in both.
+export async function areasForDay(pool, companyId, day) {
+    const { rows } = await pool.query(
+        `SELECT subdivisions.id, subdivisions.name,
+                EXISTS (SELECT 1 FROM area_days
+                        WHERE area_days.subdivision_id = subdivisions.id AND area_days.day = $1::date) AS assigned
+         FROM subdivisions WHERE subdivisions.company_id = $2
+         ORDER BY subdivisions.name, subdivisions.id`,
+        [day, companyId],
+    );
+    return {
+        assigned: rows.filter((area) => {
+            return area.assigned;
+        }),
+        available: rows.filter((area) => {
+            return !area.assigned;
+        }),
+    };
+}
+
 // Days that have waiting requests, with how many, so staff can see which days need attention.
 export async function busyDays(pool, companyId, today) {
     const { rows } = await pool.query(
