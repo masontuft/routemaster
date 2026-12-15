@@ -2,6 +2,13 @@
 <h1>Properties</h1>
 <form method="get" action="/staff/properties">
     <label>Search by Customer, Street or City <input type="search" name="q" value="<%= q %>" maxlength="100"></label>
+    <label>Sort By
+        <select name="sort">
+            <% sortChoices.forEach(([key, label]) => { %>
+                <option value="<%= key %>"<%= key === sort ? " selected" : "" %>><%= label %></option>
+            <% }); %>
+        </select>
+    </label>
     <button type="submit">Search</button>
 </form>
 <%- include("../partials/pager", { pagerLabel: "Pages, top" }) %>

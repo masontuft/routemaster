@@ -179,14 +179,22 @@ function customerSearch(companyId, term, needsCity) {
     };
 }
 
-// An empty search lists every customer. limit and offset page through the result; ORDER BY name, id keeps the pages
-// stable.
-export async function search(pool, companyId, term, { needsCity = false, limit = 50, offset = 0 } = {}) {
+// The orders the customer list can be put in; see PROPERTY_SORTS for why a key and not text. The first is the default.
+// SELECT DISTINCT needs every ORDER BY column in the select list, and these are.
+export const CUSTOMER_SORTS = {
+    name: { label: "Name, A to Z", order: "customers.name, customers.id" },
+    "name-desc": { label: "Name, Z to A", order: "customers.name DESC, customers.id DESC" },
+};
+
+// An empty search lists every customer. limit and offset page through the result in the chosen order (an unknown sort
+// key means the default).
+export async function search(pool, companyId, term, { needsCity = false, sort = "name", limit = 50, offset = 0 } = {}) {
     const { sql, params } = customerSearch(companyId, term, needsCity);
+    const { order } = Object.hasOwn(CUSTOMER_SORTS, sort) ? CUSTOMER_SORTS[sort] : CUSTOMER_SORTS.name;
     const { rows } = await pool.query(
         `SELECT DISTINCT customers.id, customers.name, customers.phone
          ${sql}
-         ORDER BY customers.name, customers.id
+         ORDER BY ${order}
          LIMIT $6 OFFSET $7`,
         [...params, limit, offset],
     );

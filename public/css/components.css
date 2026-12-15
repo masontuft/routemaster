@@ -623,7 +623,7 @@ article p:last-child {
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
-    margin-block-start: var(--space-4);
+    margin-block: var(--space-4);
 }
 
 .pager ol {

@@ -27,6 +27,18 @@ const pagingFor = (requested, total) => {
     return { page, totalPages, pages: pageList(page, totalPages), offset: (page - 1) * PAGE_SIZE };
 };
 
+// The sort the request asked for, or the first (default) one when it is missing or not on the list.
+const sortFrom = (value, sorts) => {
+    return typeof value === "string" && Object.hasOwn(sorts, value) ? value : Object.keys(sorts)[0];
+};
+
+// The dropdown's choices, as [key, label] pairs.
+const sortChoices = (sorts) => {
+    return Object.entries(sorts).map(([key, { label }]) => {
+        return [key, label];
+    });
+};
+
 // Builds the link for a page number, keeping the search fields and leaving page 1 bare.
 const pageUrlFor = (path, fields) => {
     return (number) => {
@@ -204,27 +216,32 @@ export async function listCustomers(req, res) {
     const db = req.app.locals.db;
     const q = String(req.query.q ?? "").trim().slice(0, 100);
     const needsCity = req.query.needs === "city";
+    const sort = sortFrom(req.query.sort, Customer.CUSTOMER_SORTS);
     const total = await Customer.countSearch(db, companyOf(req), q, { needsCity });
     const paging = pagingFor(req.query.page, total);
     const customers = await Customer.search(db, companyOf(req), q, {
-        needsCity, limit: PAGE_SIZE, offset: paging.offset,
+        needsCity, sort, limit: PAGE_SIZE, offset: paging.offset,
     });
     res.render("staff/customers", {
-        title: "Customers", customers, q, needsCity, ...paging,
-        pageUrl: pageUrlFor("/staff/customers", { q, ...(needsCity && { needs: "city" }) }),
+        title: "Customers", customers, q, needsCity, sort, sortChoices: sortChoices(Customer.CUSTOMER_SORTS), ...paging,
+        pageUrl: pageUrlFor("/staff/customers", {
+            q, ...(needsCity && { needs: "city" }), ...(sort !== "name" && { sort }),
+        }),
     });
 }
 
 export async function listProperties(req, res) {
     const db = req.app.locals.db;
     const term = String(req.query.q ?? "").trim().slice(0, 100);
+    const sort = sortFrom(req.query.sort, Property.PROPERTY_SORTS);
     const total = await Property.countForCompany(db, companyOf(req), { term });
     const paging = pagingFor(req.query.page, total);
     const properties = await Property.listForCompany(db, companyOf(req), {
-        term, limit: PAGE_SIZE, offset: paging.offset,
+        term, sort, limit: PAGE_SIZE, offset: paging.offset,
     });
     res.render("staff/properties", {
-        title: "Properties", properties, q: term, ...paging, pageUrl: pageUrlFor("/staff/properties", { q: term }),
+        title: "Properties", properties, q: term, sort, sortChoices: sortChoices(Property.PROPERTY_SORTS), ...paging,
+        pageUrl: pageUrlFor("/staff/properties", { q: term, ...(sort !== "street" && { sort }) }),
     });
 }
 

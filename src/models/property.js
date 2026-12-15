@@ -116,16 +116,27 @@ function companyPropertySearch(companyId, term) {
     };
 }
 
-// One page of a company's properties, each with its customer and area. Ordered by street, then id, so the order is
-// stable between requests and a page never repeats a row.
-export async function listForCompany(pool, companyId, { term = "", limit = 50, offset = 0 } = {}) {
+// The orders the property list can be put in. The key comes from the query string, but only these keys are ever used,
+// and the ORDER BY text is ours, so no request text reaches the SQL. Empty cities and areas sort last, and the id
+// breaks ties so a page never repeats a row. The first key is the default.
+export const PROPERTY_SORTS = {
+    street: { label: "Street, A to Z", order: "properties.street, properties.id" },
+    customer: { label: "Customer, A to Z", order: "customers.name, properties.street, properties.id" },
+    city: { label: "City, A to Z", order: "properties.city ASC NULLS LAST, properties.street, properties.id" },
+    area: { label: "Area, A to Z", order: "subdivisions.name ASC NULLS LAST, properties.street, properties.id" },
+};
+
+// One page of a company's properties, each with its customer and area, in the chosen order (an unknown sort key means
+// the default).
+export async function listForCompany(pool, companyId, { term = "", sort = "street", limit = 50, offset = 0 } = {}) {
     const { sql, params } = companyPropertySearch(companyId, term);
+    const { order } = Object.hasOwn(PROPERTY_SORTS, sort) ? PROPERTY_SORTS[sort] : PROPERTY_SORTS.street;
     const { rows } = await pool.query(
         `SELECT properties.id, properties.street, properties.city, properties.zip,
                 customers.id AS customer_id, customers.name AS customer_name,
                 subdivisions.name AS area_name
          ${sql}
-         ORDER BY properties.street, properties.id
+         ORDER BY ${order}
          LIMIT $6 OFFSET $7`,
         [...params, limit, offset],
     );

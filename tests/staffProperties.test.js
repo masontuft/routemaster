@@ -252,3 +252,82 @@ test("the page links show above and below both lists, with different names", asy
         assert.ok(res.text.includes('aria-label="Pages, bottom"'));
     }
 });
+
+// True when every text appears in the page, in the order given.
+function inOrder(html, texts) {
+    const positions = texts.map((text) => {
+        return html.indexOf(text);
+    });
+    return positions.every((position, index) => {
+        return position !== -1 && (index === 0 || position > positions[index - 1]);
+    });
+}
+
+async function sortFixture() {
+    const zed = await Customer.create(pool, 1, { name: "Zed Adams", phone: "(208) 555-0301" });
+    const amy = await Customer.create(pool, 1, { name: "Amy Brown", phone: "(208) 555-0302" });
+    const east = await Area.create(pool, 1, "East Side");
+    const west = await Area.create(pool, 1, "West Side");
+    const one = await Property.create(pool, zed, { street: "10 Birch Lane", city: "Rigby", zip: "83442" });
+    const two = await Property.create(pool, amy, { street: "20 Aspen Court", city: "Rexburg", zip: "83440" });
+    await pool.query("INSERT INTO properties (customer_id, street, address_normalized) VALUES ($1, '30 Cedar Way', '30 cedar way')", [amy]);
+    await pool.query("UPDATE properties SET subdivision_id = $1 WHERE id = $2", [west, one]);
+    await pool.query("UPDATE properties SET subdivision_id = $1 WHERE id = $2", [east, two]);
+}
+
+test("sorts properties by street by default, and by customer, city or area on request", async () => {
+    await sortFixture();
+    const agent = await agentFor("dispatcher");
+
+    const street = await agent.get("/staff/properties");
+    assert.ok(inOrder(street.text, ["10 Birch Lane", "20 Aspen Court", "30 Cedar Way"]));
+
+    const customer = await agent.get("/staff/properties?sort=customer");
+    assert.ok(inOrder(customer.text, ["20 Aspen Court", "30 Cedar Way", "10 Birch Lane"]));
+
+    const city = await agent.get("/staff/properties?sort=city");
+    assert.ok(inOrder(city.text, ["20 Aspen Court", "10 Birch Lane", "30 Cedar Way"]), "no city sorts last");
+
+    const area = await agent.get("/staff/properties?sort=area");
+    assert.ok(inOrder(area.text, ["20 Aspen Court", "10 Birch Lane", "30 Cedar Way"]), "no area sorts last");
+});
+
+test("an unknown sort falls back to the default, and no request text reaches the SQL", async () => {
+    await sortFixture();
+    const agent = await agentFor("dispatcher");
+
+    for (const sort of ["nope", "street;DROP TABLE properties", "__proto__", "constructor"]) {
+        const res = await agent.get(`/staff/properties?sort=${encodeURIComponent(sort)}`);
+        assert.strictEqual(res.status, 200, sort);
+        assert.ok(inOrder(res.text, ["10 Birch Lane", "20 Aspen Court", "30 Cedar Way"]), sort);
+    }
+
+    const repeated = await agent.get("/staff/properties?sort=city&sort=area");
+    assert.strictEqual(repeated.status, 200);
+});
+
+test("the sort dropdown marks the current choice and the page links keep it", async () => {
+    await addManyProperties();
+
+    const res = await (await agentFor("dispatcher")).get("/staff/properties?sort=city");
+
+    assert.ok(res.text.includes('<option value="city" selected>'));
+    assert.ok(res.text.includes('href="/staff/properties?sort=city&amp;page=2"'));
+    const plain = await (await agentFor("owner")).get("/staff/properties");
+    assert.ok(plain.text.includes('href="/staff/properties?page=2"'), "the default sort stays out of the link");
+});
+
+test("sorts customers by name, A to Z or Z to A", async () => {
+    await sortFixture();
+    const agent = await agentFor("dispatcher");
+
+    const up = await agent.get("/staff/customers");
+    assert.ok(inOrder(up.text, ["Amy Brown", "Zed Adams"]));
+
+    const down = await agent.get("/staff/customers?sort=name-desc");
+    assert.ok(inOrder(down.text, ["Zed Adams", "Amy Brown"]));
+    assert.ok(down.text.includes('<option value="name-desc" selected>'));
+
+    const bad = await agent.get("/staff/customers?sort=city");
+    assert.ok(inOrder(bad.text, ["Amy Brown", "Zed Adams"]));
+});
