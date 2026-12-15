@@ -189,3 +189,54 @@ test("customers and signed-out visitors cannot use the board", async () => {
     assert.notStrictEqual(res.status, 200);
     assert.strictEqual((await statusOf(id)).status, "Requested");
 });
+
+test("staff add an area to the board's day and remove it again", async () => {
+    const areaId = await Area.create(pool, 1, "Oakwood");
+    const dispatcher = await agentFor("dispatcher");
+    const day = inDays(3);
+
+    const added = await send(dispatcher, `${BOARD}?day=${day}`, `${BOARD}/areas`, {
+        day, areaId: String(areaId), operation: "add",
+    });
+
+    assert.strictEqual(added.status, 303);
+    assert.strictEqual(added.headers.location, `${BOARD}?day=${day}`);
+    assert.deepStrictEqual(await Area.upcomingDays(pool, 1, areaId, inDays(0)), [day]);
+    assert.match((await dispatcher.get(`${BOARD}?day=${day}`)).text, /Areas Working/);
+
+    await send(dispatcher, `${BOARD}?day=${day}`, `${BOARD}/areas`, { day, areaId: String(areaId), operation: "remove" });
+
+    assert.deepStrictEqual(await Area.upcomingDays(pool, 1, areaId, inDays(0)), []);
+});
+
+test("assigning an area to a past day, an unknown area or a bad operation is refused", async () => {
+    const areaId = await Area.create(pool, 1, "Oakwood");
+    const dispatcher = await agentFor("dispatcher");
+    const day = inDays(3);
+
+    const past = await send(dispatcher, `${BOARD}?day=${day}`, `${BOARD}/areas`, {
+        day: inDays(-2), areaId: String(areaId), operation: "add",
+    });
+    const unknown = await send(dispatcher, `${BOARD}?day=${day}`, `${BOARD}/areas`, {
+        day, areaId: "999999", operation: "add",
+    });
+    const badOp = await send(dispatcher, `${BOARD}?day=${day}`, `${BOARD}/areas`, {
+        day, areaId: String(areaId), operation: "toggle",
+    });
+
+    assert.deepStrictEqual([past.status, unknown.status, badOp.status], [400, 400, 400]);
+    assert.deepStrictEqual(await Area.upcomingDays(pool, 1, areaId, inDays(-5)), []);
+});
+
+test("removing an area from a day keeps requests already booked for it", async () => {
+    const areaId = await Area.create(pool, 1, "Oakwood");
+    const day = inDays(3);
+    await Area.addDays(pool, 1, areaId, [day]);
+    const id = await requestFor("Ann Lee", "1 Elm St", day, areaId);
+    const dispatcher = await agentFor("dispatcher");
+    await book(dispatcher, { day, requestIds: String(id) });
+
+    await send(dispatcher, `${BOARD}?day=${day}`, `${BOARD}/areas`, { day, areaId: String(areaId), operation: "remove" });
+
+    assert.deepStrictEqual(await statusOf(id), { status: "Scheduled", day });
+});

@@ -1,4 +1,5 @@
 import * as DayBoard from "../models/dayBoard.js";
+import * as Area from "../models/area.js";
 import * as AppSetting from "../models/appSetting.js";
 import { parseId, todayString, validatePreferredDate } from "../utils/validation.js";
 import { companyOf } from "../utils/company.js";
@@ -9,11 +10,12 @@ async function boardPage(req, res, { day, errors = [], notice = null, status = 2
     const today = todayString();
     const board = await DayBoard.forDay(db, companyOf(req), day);
     const busyDays = await DayBoard.busyDays(db, companyOf(req), today);
+    const dayAreas = await DayBoard.areasForDay(db, companyOf(req), day);
     const allowTentative = await AppSetting.allowsTentativeBooking(db, companyOf(req));
     const candidates = allowTentative && day >= today ? await DayBoard.pencilInCandidates(db, companyOf(req), day) : [];
     res.set("Cache-Control", "no-store");
     res.status(status).render("staff/day-board", {
-        title: "Day Board", day, today, board, busyDays, errors, notice, allowTentative, candidates,
+        title: "Day Board", day, today, board, busyDays, errors, notice, allowTentative, candidates, dayAreas,
     });
 }
 
@@ -92,4 +94,40 @@ export async function pencilIn(req, res) {
         ? ` ${result.skipped} could not be penciled in (no property in an area that works that day, or already booked this year).`
         : "";
     await boardPage(req, res, { day, notice: `Penciled in ${result.pencilledIn} for ${day}.${skippedText}` });
+}
+
+// Adds or removes one area on the board's day through the same Area functions the Areas calendar uses, so the
+// company scope and the removal lock are the same. Only today-through-366-days can change, as on the calendar.
+// Removing an area's day does not cancel requests or routes already made for it.
+export async function editAreaDay(req, res) {
+    const day = String(req.body.day ?? "");
+    const dayError = validatePreferredDate(day);
+    const db = req.app.locals.db;
+    const areaId = parseId(req.body.areaId);
+    const area = areaId && await Area.find(db, companyOf(req), areaId);
+    const errors = [];
+
+    if (dayError) {
+        errors.push(dayError);
+    }
+
+    if (!area) {
+        errors.push("Choose an area from the list.");
+    }
+
+    if (!["add", "remove"].includes(req.body.operation)) {
+        errors.push("Choose whether to add or remove the area.");
+    }
+
+    if (errors.length > 0) {
+        return boardPage(req, res, { day: dayError ? todayString() : day, errors, status: 400 });
+    }
+
+    if (req.body.operation === "add") {
+        await Area.addDays(db, companyOf(req), area.id, [day]);
+    } else if (!await Area.removeDay(db, companyOf(req), area.id, day)) {
+        return boardPage(req, res, { day, errors: ["That area was already removed from this day."], status: 400 });
+    }
+
+    res.redirect(303, `/staff/day-board?day=${day}`);
 }

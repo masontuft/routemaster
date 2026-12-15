@@ -40,6 +40,7 @@ router.post("/staff/areas/:id/days/delete", Areas.removeDay);
 router.get("/staff/day-board", DayBoard.show);
 router.post("/staff/day-board/schedule", DayBoard.schedule);
 router.post("/staff/day-board/pencil", DayBoard.pencilIn);
+router.post("/staff/day-board/areas", DayBoard.editAreaDay);
 router.get("/staff/reviews", Moderation.listReviews);
 router.post("/staff/reviews/:id/hide", Moderation.hideReview);
 router.post("/staff/reviews/:id/restore", Moderation.restoreReview);
