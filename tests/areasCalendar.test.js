@@ -285,3 +285,12 @@ test("the groups follow the displayed month, and an empty group says so", async 
     assert.match(page.text, /No areas assigned this month\./);
     assert.ok(page.text.includes('src="/js/keepPageState.js"'));
 });
+
+test("the filter box is offered but hidden until the script runs, and is never submitted", async () => {
+    const page = await staff.get(`/staff/areas?month=${month}`);
+
+    assert.match(page.text, /<div class="area-filter" data-area-filter hidden>/);
+    assert.match(page.text, /<label for="area-filter-input">Filter Areas by Name<\/label>/);
+    assert.ok(!/id="area-filter-input"[^>]*name=/.test(page.text));
+    assert.ok(page.text.includes('src="/js/areaChipFilter.js"'));
+});

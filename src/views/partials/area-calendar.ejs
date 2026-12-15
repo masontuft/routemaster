@@ -41,6 +41,11 @@
                 <input type="hidden" name="fromDay" value="">
                 <fieldset class="area-picker">
                     <legend>Areas</legend>
+                    <div class="area-filter" data-area-filter hidden>
+                        <label for="area-filter-input">Filter Areas by Name</label>
+                        <input id="area-filter-input" type="search" autocomplete="off" placeholder="Start typing an area name">
+                        <p data-area-filter-status role="status" aria-live="polite"></p>
+                    </div>
                     <% const inMonth = new Set(calendar.days.flatMap((date) => {
                         return date.areas.map((area) => {
                             return String(area.id);
@@ -53,7 +58,7 @@
                         <section class="area-chip-group" aria-labelledby="<%= group.id %>">
                             <h4 id="<%= group.id %>"><%= group.heading %></h4>
                             <% if (group.items.length === 0) { %>
-                                <p><%= group.empty %></p>
+                                <p data-area-group-empty><%= group.empty %></p>
                             <% } else { %>
                                 <ul class="area-chips">
                                     <% group.items.forEach((area) => { %>

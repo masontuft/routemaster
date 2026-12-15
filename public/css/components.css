@@ -469,6 +469,15 @@ article p:last-child {
     min-inline-size: 0;
 }
 
+.area-filter input[type="search"] {
+    inline-size: 100%;
+    max-inline-size: var(--form-width);
+}
+
+.area-filter p {
+    margin-block: var(--space-1) var(--space-2);
+}
+
 .area-chip-group {
     inline-size: 100%;
     box-sizing: border-box;
