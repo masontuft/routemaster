@@ -87,6 +87,7 @@ Floors, the shared palette, and anti-slop rules are in `ui-design-foundations`. 
 ## Testing
 
 - Use Node's built-in test runner (`node:test`) for unit and integration tests, with supertest for HTTP tests. Test files are named `*.test.js` and live in `tests/`, which mirrors `src/` (`src/utils/money.js` is tested by `tests/utils/money.test.js`). The shared database helper is `tests/helpers/db.js` and fixtures are in `tests/fixtures/`. Tests run only against the database named by `TEST_DATABASE_URL`, never against `DATABASE_URL`. See `docs/adr/0011-testing-and-ci.md`.
+- During local development, do not run the full test suite before every commit or pull request. Identify tests that cover the changed files and the user or system flows they affect, then run only those tests with `pnpm test -- <test-file> [<test-file> ...]` (for example, `pnpm test -- tests/import/plan.test.js tests/import.test.js`). Follow dependencies across layers: include relevant model, utility, route, integration, and process tests when a change crosses them. If a change has no direct test, run the closest tests covering its behavior and say what remains unverified. The pull request CI run remains responsible for the complete regression suite via `pnpm test`.
 - Keep tests easy to run in a CI/CD pipeline: end-to-end tests for critical user flows, linting, and an automated build on every merge.
 - Every major code change must come with a matching test file. The agent judges what counts as major.
 
