@@ -146,6 +146,23 @@ test("a customer gets 404 for someone else's request, a missing one, and a bad i
     assert.strictEqual(cancel.status, 404);
 });
 
+test("a magic link opens My Requests while a request is open, and the new-request form once all are finished", async () => {
+    const ann = await customerWithProperty();
+    const redeem = async () => {
+        const token = await AccessLink.create(pool, { customerId: ann.customerId });
+        const agent = request.agent(server);
+        await agent.get(`/l/${token}`);
+        return post(agent, `/l/${token}`, `/l/${token}`, {});
+    };
+    const { rows } = await pool.query(
+        `INSERT INTO service_requests (customer_id, property_id, service_type_id, status_id, preferred_date, company_id)
+         VALUES ($1, $2, 1, 2, '2099-01-01', 1) RETURNING id`, [ann.customerId, ann.propertyId]);
+
+    assert.strictEqual((await redeem()).headers.location, "/requests");
+    await pool.query("UPDATE service_requests SET status_id = (SELECT id FROM request_statuses WHERE name = 'Completed') WHERE id = $1", [rows[0].id]);
+    assert.strictEqual((await redeem()).headers.location, "/requests/new");
+});
+
 test("a magic link shows a button on GET, logs the customer in only on POST, and shows only their data", async () => {
     const ann = await customerWithProperty();
     await giveArea(ann.propertyId, [FUTURE]);
@@ -160,7 +177,8 @@ test("a magic link shows a button on GET, logs the customer in only on POST, and
 
     const redeemed = await post(agent, `/l/${token}`, `/l/${token}`, {});
     assert.strictEqual(redeemed.status, 302);
-    assert.strictEqual(redeemed.headers.location, "/requests");
+    assert.strictEqual(redeemed.headers.location, "/requests/new");
+    assert.match((await agent.get("/requests/new")).text, /View all my requests/);
     assert.match((await agent.get("/requests/new")).text, /12 Oak Street/);
     assert.doesNotMatch((await agent.get("/requests/new")).text, /9 Pine St/);
 

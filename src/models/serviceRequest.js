@@ -73,6 +73,18 @@ export async function listForCustomer(pool, customerId) {
     return rows;
 }
 
+// True while the customer has a request that is not finished (anything but Completed or Cancelled).
+export async function hasOpenForCustomer(pool, customerId) {
+    const { rows } = await pool.query(
+        `SELECT 1 FROM service_requests
+         JOIN request_statuses ON request_statuses.id = service_requests.status_id
+         WHERE service_requests.customer_id = $1 AND request_statuses.name NOT IN ('Completed', 'Cancelled')
+         LIMIT 1`,
+        [customerId],
+    );
+    return rows.length > 0;
+}
+
 // Returns null unless the request belongs to this customer, so ids cannot be probed.
 export async function findForCustomer(pool, id, customerId) {
     const { rows } = await pool.query(

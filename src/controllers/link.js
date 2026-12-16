@@ -1,5 +1,6 @@
 import * as AccessLink from "../models/accessLink.js";
 import * as Customer from "../models/customer.js";
+import * as ServiceRequest from "../models/serviceRequest.js";
 import { regenerateSession } from "../utils/session.js";
 import { basePathFor } from "../utils/company.js";
 
@@ -36,5 +37,7 @@ export async function redeem(req, res) {
         id: user.id, email: null, role: "customer", displayName: user.displayName,
         customerId: link.customerId, companyId: user.companyId, via: "link",
     };
-    res.redirect("/requests");
+    // Nothing pending to check on, so the likely reason for the visit is a new request; "My Requests" stays one click away.
+    const hasOpen = await ServiceRequest.hasOpenForCustomer(db, link.customerId);
+    res.redirect(hasOpen ? "/requests" : "/requests/new");
 }
