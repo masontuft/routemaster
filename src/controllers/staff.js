@@ -7,6 +7,7 @@ import * as ServiceRequest from "../models/serviceRequest.js";
 import * as ContactMessage from "../models/contactMessage.js";
 import * as AccessLink from "../models/accessLink.js";
 import { normalizeAddress } from "../utils/normalize.js";
+import { cityAndZipFromNote } from "../import/reviewNote.js";
 import { notFound, forbidden } from "../utils/errors.js";
 import { editableFields, refusedFields } from "../utils/permissions.js";
 import {
@@ -168,7 +169,7 @@ async function suggestedFor(db, companyId, request) {
     };
 }
 
-async function renderMatch(req, res, request, { errors = [], status = 200 } = {}) {
+async function renderMatch(req, res, request, { errors = [], status = 200, fill = {} } = {}) {
     const db = req.app.locals.db;
     const q = String(req.query.q ?? request.lead_name ?? "").trim().slice(0, 100);
     const suggested = await suggestedFor(db, companyOf(req), request);
@@ -183,6 +184,7 @@ async function renderMatch(req, res, request, { errors = [], status = 200 } = {}
     }));
     res.status(status).render("staff/match", {
         title: `Match Request ${request.id}`, request, q, errors, suggestedPropertyIds: suggested.propertyIds,
+        fill: { ...cityAndZipFromNote(request.notes), ...fill },
         customers: customers.map((customer) => {
             return {
                 ...customer,
@@ -287,6 +289,34 @@ export async function matchExisting(req, res) {
     const result = propertyId
         ? await Staff.matchToProperty(req.app.locals.db, companyOf(req), request.id, propertyId, req.session.user.id)
         : { error: "property" };
+    await finishMatch(req, res, request, result);
+}
+
+const ADD_PROPERTY_ERRORS = {
+    customer: "Choose a customer from the list.",
+    has_street: "That customer already has this street. Tick it in the list instead.",
+};
+
+export async function matchAddProperty(req, res) {
+    const request = await loadRequest(req);
+    const customerId = parseId(req.body.customerId);
+    const fill = { city: String(req.body.city ?? ""), zip: String(req.body.zip ?? "") };
+    const { values, errors } = validateProperty({ street: request.lead_address, city: fill.city, zip: fill.zip });
+
+    if (errors.length) {
+        return renderMatch(req, res, request, { errors, status: 400, fill });
+    }
+
+    const result = customerId
+        ? await Staff.matchToNewProperty(
+            req.app.locals.db, companyOf(req), request.id, customerId, values, req.session.user.id,
+        )
+        : { error: "customer" };
+
+    if (result.error === "customer" || result.error === "has_street") {
+        return renderMatch(req, res, request, { errors: [ADD_PROPERTY_ERRORS[result.error]], status: 400, fill });
+    }
+
     await finishMatch(req, res, request, result);
 }
 

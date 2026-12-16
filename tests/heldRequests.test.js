@@ -184,3 +184,85 @@ test("a dispatcher cannot edit a held request, and does not see the link", async
     assert.doesNotMatch((await agent.get(`/staff/requests/${id}`)).text, /Edit Details/);
     assert.match((await agent.get(`/staff/requests/${id}`)).text, /Match to a Customer/);
 });
+
+async function statusAndLinks(id) {
+    const { rows } = await pool.query(
+        `SELECT request_statuses.name AS status, service_requests.customer_id, service_requests.property_id
+         FROM service_requests JOIN request_statuses ON request_statuses.id = service_requests.status_id
+         WHERE service_requests.id = $1`, [id]);
+    return rows[0];
+}
+
+test("a held request can add its street as a second property of a customer and match to it", async () => {
+    const { customerId } = await matchedRequest("Ann Lee", "12 Oak Street");
+    const id = await unmatchedRequest({ name: "Ann Lee", phone: "", address: "40 Pine Road" });
+    const other = await unmatchedRequest({ name: "Ann Lee", phone: "", address: "40 Pine Road" });
+    await pool.query("UPDATE service_requests SET preferred_date = preferred_date + 7 WHERE id = $1", [other]);
+    const agent = await staffAgent("dispatcher");
+
+    const res = await post(agent, `/staff/requests/${id}/match`, `/staff/requests/${id}/match/add-property`, {
+        customerId, city: "Rexburg", zip: "83440",
+    });
+
+    assert.strictEqual(res.status, 302);
+    const links = await statusAndLinks(id);
+    assert.strictEqual(links.status, "Requested");
+    assert.strictEqual(links.customer_id, customerId);
+    const added = await pool.query("SELECT street, city, zip FROM properties WHERE id = $1", [links.property_id]);
+    assert.deepStrictEqual(added.rows, [{ street: "40 Pine Road", city: "Rexburg", zip: "83440" }]);
+    assert.strictEqual((await statusAndLinks(other)).property_id, links.property_id);
+    assert.strictEqual((await pool.query("SELECT 1 FROM customers")).rowCount, 1);
+});
+
+test("adding a street the customer already has, or one with no city, matches nothing", async () => {
+    const { customerId } = await matchedRequest("Ann Lee", "12 Oak Street");
+    const id = await unmatchedRequest({ name: "Ann Lee", phone: "", address: "12 Oak St" });
+    const agent = await staffAgent();
+
+    const dup = await post(agent, `/staff/requests/${id}/match`, `/staff/requests/${id}/match/add-property`, {
+        customerId, city: "Rexburg", zip: "",
+    });
+    assert.strictEqual(dup.status, 400);
+    assert.match(dup.text, /already has this street/);
+
+    const noCity = await post(agent, `/staff/requests/${id}/match`, `/staff/requests/${id}/match/add-property`, {
+        customerId, city: "", zip: "",
+    });
+    assert.strictEqual(noCity.status, 400);
+    assert.match(noCity.text, /Enter a city/);
+    assert.strictEqual((await statusAndLinks(id)).status, "Needs Review");
+    assert.strictEqual((await pool.query("SELECT 1 FROM properties")).rowCount, 1);
+});
+
+test("another company's customer, or no customer, cannot be used", async () => {
+    await pool.query("INSERT INTO companies (name, slug) VALUES ('Other Co', 'other-co')");
+    const company = (await pool.query("SELECT id FROM companies WHERE slug = 'other-co'")).rows[0].id;
+    const foreign = await Customer.create(pool, company, { name: "Zed Far", phone: "208-555-0999" });
+    const id = await unmatchedRequest();
+    const agent = await staffAgent();
+
+    for (const customerId of [foreign, "", "abc"]) {
+        const res = await post(agent, `/staff/requests/${id}/match`, `/staff/requests/${id}/match/add-property`, {
+            customerId, city: "Rexburg", zip: "",
+        });
+        assert.strictEqual(res.status, 400);
+        assert.match(res.text, /Choose a customer from the list/);
+    }
+    assert.strictEqual((await statusAndLinks(id)).status, "Needs Review");
+});
+
+test("the match page offers the add-street form, filled from the import note's city and ZIP", async () => {
+    await matchedRequest("Ann Lee", "12 Oak Street");
+    const id = await unmatchedRequest({ name: "Ann Lee", phone: "", address: "40 Pine Road" });
+    await pool.query("UPDATE service_requests SET notes = $2 WHERE id = $1", [
+        id, "Imported from spreadsheet (batch 3), row 5: details missing or unclear. City: Idaho Falls ZIP: 83402 Sheet notes: gate",
+    ]);
+    const agent = await staffAgent();
+
+    const page = await agent.get(`/staff/requests/${id}/match`);
+
+    assert.match(page.text, /Add This Street to a Customer/);
+    assert.match(page.text, /match\/add-property/);
+    assert.match(page.text, /name="city" maxlength="80" value="Idaho Falls"/);
+    assert.match(page.text, /name="zip" maxlength="10" value="83402"/);
+});

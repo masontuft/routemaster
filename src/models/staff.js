@@ -4,6 +4,7 @@ import * as Property from "./property.js";
 import * as Lead from "./lead.js";
 import { addHistory } from "./serviceRequest.js";
 import { canMove } from "../utils/transitions.js";
+import { normalizeAddress } from "../utils/normalize.js";
 
 // Dates come back as YYYY-MM-DD text so the server's time zone cannot shift them.
 const LIST_SELECT = `
@@ -308,6 +309,50 @@ export async function matchAsNew(pool, companyId, id, { city, zip }, changedBy) 
         const propertyId = await Property.create(client, customerId, { street: lead.address, city, zip });
         const alsoMatched = await attachWithLead(
             client, companyId, id, customerId, propertyId, changedBy, "Matched to a new customer",
+        );
+        return { ok: true, alsoMatched };
+    });
+}
+
+// Adds the lead's typed street as a new property of a customer who is already on file, then matches the request to it.
+// The street comes from the lead, never from the form. Returns { ok: true, alsoMatched } or { error } where error is
+// one of: not_found, transition, customer, has_street.
+export async function matchToNewProperty(pool, companyId, id, customerId, { city, zip }, changedBy) {
+    return withTransaction(pool, async (client) => {
+        await lockLeadOf(client, companyId, id);
+        const current = await lockRequest(client, companyId, id);
+
+        if (!current) {
+            return { error: "not_found" };
+        }
+
+        if (current.customer_id || !canMove(current.status, "Requested")) {
+            return { error: "transition" };
+        }
+
+        // The customer id comes from a form field, so it must be a customer of this company.
+        const owner = await client.query(
+            "SELECT id FROM customers WHERE id = $1 AND company_id = $2 FOR UPDATE",
+            [customerId, companyId],
+        );
+
+        if (owner.rowCount === 0) {
+            return { error: "customer" };
+        }
+
+        const lead = await Lead.findById(client, companyId, current.lead_id);
+        const street = await client.query(
+            "SELECT 1 FROM properties WHERE customer_id = $1 AND address_normalized = $2",
+            [customerId, normalizeAddress(lead.address)],
+        );
+
+        if (street.rowCount > 0) {
+            return { error: "has_street" };
+        }
+
+        const propertyId = await Property.create(client, customerId, { street: lead.address, city, zip });
+        const alsoMatched = await attachWithLead(
+            client, companyId, id, customerId, propertyId, changedBy, "Matched to a new property of an existing customer",
         );
         return { ok: true, alsoMatched };
     });

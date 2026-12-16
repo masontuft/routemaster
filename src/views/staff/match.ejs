@@ -28,11 +28,27 @@
         <button type="submit">Match to Selected Property</button>
     </form>
 <% } %>
+<% if (customers.length > 0 && request.lead_address) { %>
+    <h2>Or Add This Street to a Customer</h2>
+    <p>Use this when the customer is on file but <%= request.lead_address %> is not one of their properties.</p>
+    <% customers.forEach((customer) => { %>
+        <details>
+            <summary><%= customer.name %> <%= customer.phone ?? "" %></summary>
+            <form method="post" action="/staff/requests/<%= request.id %>/match/add-property">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="customerId" value="<%= customer.id %>">
+                <label>City <input type="text" name="city" maxlength="80" value="<%= fill.city %>" required></label>
+                <label>ZIP <input type="text" name="zip" maxlength="10" value="<%= fill.zip %>"></label>
+                <button type="submit">Add Street to This Customer</button>
+            </form>
+        </details>
+    <% }); %>
+<% } %>
 <h2>Or Create a New Customer</h2>
 <form method="post" action="/staff/requests/<%= request.id %>/match/new">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <label>City <input type="text" name="city" maxlength="80" required></label>
-    <label>ZIP <input type="text" name="zip" maxlength="10"></label>
+    <label>City <input type="text" name="city" maxlength="80" value="<%= fill.city %>" required></label>
+    <label>ZIP <input type="text" name="zip" maxlength="10" value="<%= fill.zip %>"></label>
     <button type="submit">Create Customer and Property</button>
 </form>
 <p><a href="/staff/requests/<%= request.id %>">Back to Request</a></p>

@@ -21,6 +21,7 @@ router.post("/staff/requests/:id/edit", requireRole("owner"), Staff.updateHeld);
 router.get("/staff/requests/:id/match", Staff.showMatch);
 router.post("/staff/requests/:id/match", Staff.matchExisting);
 router.post("/staff/requests/:id/match/new", Staff.matchNew);
+router.post("/staff/requests/:id/match/add-property", Staff.matchAddProperty);
 router.get("/staff/customers", Staff.listCustomers);
 router.get("/staff/customers/:id", Staff.showCustomer);
 router.get("/staff/customers/:id/edit", Staff.showCustomerEdit);
