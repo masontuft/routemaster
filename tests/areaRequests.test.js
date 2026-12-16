@@ -89,7 +89,7 @@ const submit = (agent, fields) => {
     return post(agent, "/requests/new", "/requests", { serviceTypeId: 1, ...fields });
 };
 
-test("the form offers only the property's area days, and no free date field", async () => {
+test("the form offers the property's area days, and a date field only inside the 'None of these work' group", async () => {
     const { agent, ids } = await setup(["12 Oak Street"]);
     await areaWithDays("Oakwood", [inDays(3), inDays(10), inDays(-4)], ids);
     await areaWithDays("Pine Hills", [inDays(5)]);
@@ -100,7 +100,9 @@ test("the form offers only the property's area days, and no free date field", as
     assert.ok(page.text.includes(`value="${inDays(10)}"`));
     assert.ok(!page.text.includes(`value="${inDays(-4)}"`));
     assert.ok(!page.text.includes(`value="${inDays(5)}"`));
-    assert.ok(!page.text.includes('type="date"'));
+    assert.match(page.text, /None of these work for me/);
+    assert.match(page.text, /<div data-other-date>\s*<label for="otherDate">[^]*?<input id="otherDate" name="otherDate" type="date"/);
+    assert.strictEqual(page.text.split('type="date"').length - 1, 1);
 });
 
 test("a date in the area's days is accepted, and one outside them is refused with nothing saved", async () => {

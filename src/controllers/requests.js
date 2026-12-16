@@ -9,6 +9,20 @@ import { parseId, validatePreferredDate, todayString } from "../utils/validation
 import { companyOf } from "../utils/company.js";
 import { posthog } from "../posthog.js";
 
+// The dropdown's last choice, "None of these work for me". The date then comes from the separate otherDate field.
+const OTHER_DATE = "other";
+
+// Reads the date the customer chose. other is true when they asked for a day outside the area's list.
+function readDate(body) {
+    const chosen = String(body.preferredDate ?? "");
+    const other = chosen === OTHER_DATE;
+    return { chosen, other, preferredDate: other ? String(body.otherDate ?? "") : chosen };
+}
+
+function validateOtherDate(date) {
+    return date === "" ? "Select your preferred date." : validatePreferredDate(date);
+}
+
 function labelled(days) {
     return days.map((day) => {
         return { day, label: dayLabel(day) };
@@ -59,7 +73,7 @@ export async function create(req, res) {
     const { customerId, id: userId } = req.session.user;
     const serviceTypeId = parseId(req.body.serviceTypeId);
     const propertyId = parseId(req.body.propertyId);
-    const preferredDate = String(req.body.preferredDate ?? "");
+    const { chosen, other, preferredDate } = readDate(req.body);
     const notes = String(req.body.notes ?? "").trim().slice(0, 500);
     const errors = [];
 
@@ -73,13 +87,14 @@ export async function create(req, res) {
         errors.push("Choose one of your properties.");
     }
 
-    const dateError = validatePreferredDate(preferredDate);
+    const dateError = other ? validateOtherDate(preferredDate) : validatePreferredDate(preferredDate);
 
     if (dateError) {
         errors.push(dateError);
-    } else if (property) {
+    } else if (property && !other) {
         // The list on the page is a convenience; this is the rule. When the area has days, any date outside them is
-        // refused. When it has none (no area, or no upcoming days) the date is only a wish and staff pick the day.
+        // refused unless the customer chose "None of these work for me". When it has none (no area, or no upcoming
+        // days) the date is only a wish and staff pick the day.
         const days = await Area.daysForProperty(db, companyOf(req), property.id, todayString());
 
         if (days.length > 0 && !days.includes(preferredDate)) {
@@ -88,7 +103,7 @@ export async function create(req, res) {
     }
 
     if (errors.length) {
-        const values = { serviceTypeId, propertyId, preferredDate, notes };
+        const values = { serviceTypeId, propertyId, preferredDate: chosen, otherDate: other ? preferredDate : "", notes };
         return res.status(400).render("requests/new", { title: "New Request", ...await formData(req, { errors, values }) });
     }
 
@@ -137,11 +152,11 @@ export async function showEdit(req, res) {
 
 export async function update(req, res) {
     const request = await ownedRequest(req);
-    const preferredDate = String(req.body.preferredDate ?? "");
+    const { chosen, other, preferredDate } = readDate(req.body);
     const notes = String(req.body.notes ?? "").trim().slice(0, 500);
-    let dateError = validatePreferredDate(preferredDate);
+    let dateError = other ? validateOtherDate(preferredDate) : validatePreferredDate(preferredDate);
 
-    if (!dateError && preferredDate !== request.preferred_day) {
+    if (!dateError && !other && preferredDate !== request.preferred_day) {
         const days = await Area.daysForProperty(req.app.locals.db, companyOf(req), request.property_id, todayString());
 
         if (days.length > 0 && !days.includes(preferredDate)) {
@@ -155,7 +170,7 @@ export async function update(req, res) {
 
     if (!saved) {
         const errors = [dateError ?? "Only a request that is still Requested, or penciled in for you, can be changed."];
-        return editPage(req, res, request, { errors, values: { preferredDate, notes }, status: 400 });
+        return editPage(req, res, request, { errors, values: { preferredDate: chosen, otherDate: other ? preferredDate : "", notes }, status: 400 });
     }
 
     posthog?.capture({

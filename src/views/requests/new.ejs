@@ -39,11 +39,20 @@
                 <% days.forEach((item) => { %>
                     <option value="<%= item.day %>" <%= values.preferredDate === item.day ? "selected" : "" %>><%= item.label %></option>
                 <% }); %>
+                <option value="other" <%= values.preferredDate === "other" ? "selected" : "" %>>None of these work for me</option>
             </select>
+        <div data-other-date>
+            <label for="otherDate">Select your preferred date</label>
+            <input id="otherDate" name="otherDate" type="date" min="<%= today %>" value="<%= values.otherDate || "" %>">
+            <p>This is only a preference. We will contact you to set the day.</p>
+        </div>
         <% } %>
         <label for="notes">Notes</label>
         <textarea id="notes" name="notes" maxlength="500"><%= values.notes || "" %></textarea>
         <button type="submit">Submit Request</button>
     </form>
+<% } %>
+<% if (properties.length > 0 && days.length > 0) { %>
+<script type="module" src="/js/otherDate.js"></script>
 <% } %>
 <%- include("../partials/foot") %>
