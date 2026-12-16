@@ -77,7 +77,6 @@ Rebooking's day-setup links keep the chosen area (or All areas) and year through
 
 | Role | Does |
 | --- | --- |
-| 2026-12-16 | After a personal link's Continue, a customer with no open request lands on `/requests/new` (with a "View all my requests" link) instead of `/requests`. A customer whose area has days can choose "None of these work for me" and give a preferred date outside them, on the new and change request forms; staff still set the day. Step 5 was re-read; the "Last verified" date is unchanged. |
 | Owner | Everything a dispatcher does, plus import, clearing customers, users and the service catalog |
 | Dispatcher | Areas and days, links, matching, the day board, routes |
 | Customer | Opens a link or logs in, requests service, picks a day, cancels, reviews |
@@ -200,6 +199,7 @@ Review submissions reject a filled hidden honeypot with 403 before validating or
 
 | Date | Change |
 | --- | --- |
+| 2026-12-16 | After a personal link's Continue, a customer with no open request lands on `/requests/new` (with a "View all my requests" link) instead of `/requests`. A customer whose area has days can choose "None of these work for me" and give a preferred date outside them, on the new and change request forms; staff still set the day. Step 5 was re-read; the "Last verified" date is unchanged. |
 | 2026-12-16 | The match page can add the request's street as a new property of a customer already on file and match to it in one step (`/staff/requests/:id/match/add-property`), and fills the city and ZIP code from the import note. Owner and dispatcher, like the other match choices. Step 6 was re-read; the "Last verified" date is unchanged. |
 | 2026-12-15 | Staff can choose several dates when adding an assignment or assigning several areas from the Areas calendar (up to 31 dates and 1,000 area-date assignments at a time, all or nothing). Same today-through-366-days and rebooking-year limits for every date; a move still takes one date. No role or request rule changed; other steps were not re-read, so the "Last verified" date is unchanged. |
 | 2026-12-15 | On the Areas calendar each date shows its first three areas and folds the rest behind a "Show more" control; the area list on the Assign Several Areas form is split into Assigned and Not Yet Assigned for the displayed month and can be filtered by name. No role or request rule changed; other steps were not re-read, so the "Last verified" date is unchanged. |
