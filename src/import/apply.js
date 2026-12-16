@@ -1,6 +1,7 @@
 import { withTransaction } from "../db/transaction.js";
 import * as ImportBatch from "../models/importBatch.js";
 import { SpreadsheetImportError } from "./errors.js";
+import { reviewNote } from "./reviewNote.js";
 import { addHistory } from "../models/serviceRequest.js";
 import { normalizeAddress, normalizeName, normalizePhone } from "../utils/normalize.js";
 import { personKey } from "../utils/personName.js";
@@ -287,29 +288,6 @@ async function writeJobs(client, plan, ctx) {
     }
 
     return { created: todo.length, existing };
-}
-
-const REVIEW_REASONS = {
-    blocked: "details missing or unclear",
-    flagged: "the street already belongs to another customer",
-};
-
-// What staff see on the request: where the row came from, why it is here, and the sheet values a lead has no
-// column for. A lead holds name, phone and street only, so the city, zip and the sheet's own notes ride here.
-function reviewNote(entry, batchId) {
-    const parts = [
-        `Imported from spreadsheet (batch ${batchId}), row ${entry.rowNumber}: ${REVIEW_REASONS[entry.reason]}.`,
-        ...entry.issues,
-    ];
-    if (entry.date === null) {
-        parts.push("No usable date in the sheet, so today's date is used.");
-    }
-    for (const [label, value] of [["City", entry.city], ["ZIP", entry.zip], ["Sheet notes", entry.notes]]) {
-        if (value !== null) {
-            parts.push(`${label}: ${value}`);
-        }
-    }
-    return parts.join(" ");
 }
 
 // The match key of a lead, the same three values the public form uses. A missing value is empty text.
