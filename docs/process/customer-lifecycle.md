@@ -136,8 +136,8 @@ The generic scheduling forms, including company-specific pages, reject a filled 
 
 - **Who:** customer.
 - **Where:** `/l/:token` shows a Continue button, and its POST signs the customer in. Opening the link alone logs nobody in, because email scanners open links. Then `/requests/new` creates the request. After that the customer can use `/requests`, `/requests/:id`, `/requests/:id/edit` and `/requests/:id/cancel`, and `/properties/new` (saved by posting to `/properties`) to add a property. A visitor without a link chooses their company at `/` and uses its scheduling pages (`/schedule`, `/schedule/date` and `/schedule/thanks` under that company's address).
-- **What happens:** the customer chooses a property, a service and a day. The request is created as Requested with `preferred_date`. A customer can change the date or cancel only while it is still Requested, or while staff have penciled them in (see step 6).
-- **Rules:** the server refuses a day outside the property's area days when the area has them.
+- **What happens:** the customer chooses a property, a service and a day. The request is created as Requested with `preferred_date`. After the link's Continue, a customer with no open request (none, or every one Completed or Cancelled) lands on `/requests/new`, which links to "View all my requests"; a customer with an open request lands on `/requests`. A customer can change the date or cancel only while it is still Requested, or while staff have penciled them in (see step 6).
+- **Rules:** the server refuses a day outside the property's area days when the area has them, unless the customer chose "None of these work for me" and gave a valid future date in "Select your preferred date". That date is only a preference, as for an area with no days, and staff set the day. The change form has the same choice.
 - **Code:** `src/controllers/link.js`, `src/controllers/requests.js`.
 
 ## 6. Match, then book the day
@@ -199,6 +199,7 @@ Review submissions reject a filled hidden honeypot with 403 before validating or
 
 | Date | Change |
 | --- | --- |
+| 2026-12-16 | After a personal link's Continue, a customer with no open request lands on `/requests/new` (with a "View all my requests" link) instead of `/requests`. A customer whose area has days can choose "None of these work for me" and give a preferred date outside them, on the new and change request forms; staff still set the day. Step 5 was re-read; the "Last verified" date is unchanged. |
 | 2026-12-16 | The match page can add the request's street as a new property of a customer already on file and match to it in one step (`/staff/requests/:id/match/add-property`), and fills the city and ZIP code from the import note. Owner and dispatcher, like the other match choices. Step 6 was re-read; the "Last verified" date is unchanged. |
 | 2026-12-15 | Staff can choose several dates when adding an assignment or assigning several areas from the Areas calendar (up to 31 dates and 1,000 area-date assignments at a time, all or nothing). Same today-through-366-days and rebooking-year limits for every date; a move still takes one date. No role or request rule changed; other steps were not re-read, so the "Last verified" date is unchanged. |
 | 2026-12-15 | On the Areas calendar each date shows its first three areas and folds the rest behind a "Show more" control; the area list on the Assign Several Areas form is split into Assigned and Not Yet Assigned for the displayed month and can be filtered by name. No role or request rule changed; other steps were not re-read, so the "Last verified" date is unchanged. |
@@ -208,6 +209,5 @@ Review submissions reject a filled hidden honeypot with 403 before validating or
 | 2026-12-15 | The Day Board can add or remove an area for its date at `/staff/day-board/areas`, within the same today-through-366-days limit as the Areas calendar. No role or request rule changed; other steps were not re-read, so the "Last verified" date is unchanged. |
 | 2026-12-09 | The front page at `/` lists every company and links to its pages. The older `/schedule`, `/reviews`, `/services` and `/contact` addresses go on to the first company's pages, and `/register` goes to the front page. Roles and request rules did not change; other steps were not re-read, so the "Last verified" date is unchanged. |
 | 2026-12-05 | Added an editable month calendar above the Areas table, an agenda on phones, and company-scoped calendar assignment edits for owners and dispatchers. Calendar links open the Day Board and Manage Days. Existing scheduling rules and rebooking context are retained; the full-document verification date is unchanged. |
-| 2026-12-04 | Rebooking requires upcoming service days in the chosen year before making links, guides staff through existing area pages, and preserves area/year on the return to rebooking and link results. All-area checks cover the selected recipients' owning areas. No new pages, routes, roles or database schema; the full-document verification date is unchanged. |
 
 The last 10 changes. Older rows are in git history.

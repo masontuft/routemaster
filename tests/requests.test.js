@@ -146,6 +146,63 @@ test("a customer gets 404 for someone else's request, a missing one, and a bad i
     assert.strictEqual(cancel.status, 404);
 });
 
+test("a customer can ask for a day outside the area's list only by choosing 'None of these work for me'", async () => {
+    const agent = request.agent(server);
+    await loginAs(agent, "ann@example.com");
+    await post(agent, "/properties/new", "/properties", { street: "5 Elm St", city: "Rexburg" });
+    await giveArea(1, [FUTURE]);
+    const off = daysAhead(45);
+    const ask = (fields) => {
+        return post(agent, "/requests/new", "/requests", { serviceTypeId: 1, propertyId: 1, ...fields });
+    };
+
+    const form = (await agent.get("/requests/new")).text;
+    assert.match(form, /None of these work for me/);
+    assert.match(form, /Select your preferred date/);
+
+    const refused = await ask({ preferredDate: off });
+    assert.strictEqual(refused.status, 400);
+    assert.match(refused.text, /Choose one of the available days/);
+
+    const missing = await ask({ preferredDate: "other", otherDate: "" });
+    assert.strictEqual(missing.status, 400);
+    assert.match(missing.text, /Select your preferred date\./);
+    assert.match(missing.text, /value="other" selected/);
+
+    const past = await ask({ preferredDate: "other", otherDate: "2020-01-01" });
+    assert.strictEqual(past.status, 400);
+
+    const made = await ask({ preferredDate: "other", otherDate: off });
+    assert.strictEqual(made.status, 302);
+    const { rows } = await pool.query("SELECT preferred_date::text AS day FROM service_requests ORDER BY id DESC LIMIT 1");
+    assert.strictEqual(rows[0].day, off);
+
+    const edit = `${made.headers.location}/edit`;
+    assert.match((await agent.get(edit)).text, /None of these work for me/);
+    const later = daysAhead(50);
+    const changed = await post(agent, edit, edit, { preferredDate: "other", otherDate: later, notes: "" });
+    assert.strictEqual(changed.status, 302);
+    const badEdit = await post(agent, edit, edit, { preferredDate: daysAhead(55), notes: "" });
+    assert.strictEqual(badEdit.status, 400);
+});
+
+test("a magic link opens My Requests while a request is open, and the new-request form once all are finished", async () => {
+    const ann = await customerWithProperty();
+    const redeem = async () => {
+        const token = await AccessLink.create(pool, { customerId: ann.customerId });
+        const agent = request.agent(server);
+        await agent.get(`/l/${token}`);
+        return post(agent, `/l/${token}`, `/l/${token}`, {});
+    };
+    const { rows } = await pool.query(
+        `INSERT INTO service_requests (customer_id, property_id, service_type_id, status_id, preferred_date, company_id)
+         VALUES ($1, $2, 1, 2, '2099-01-01', 1) RETURNING id`, [ann.customerId, ann.propertyId]);
+
+    assert.strictEqual((await redeem()).headers.location, "/requests");
+    await pool.query("UPDATE service_requests SET status_id = (SELECT id FROM request_statuses WHERE name = 'Completed') WHERE id = $1", [rows[0].id]);
+    assert.strictEqual((await redeem()).headers.location, "/requests/new");
+});
+
 test("a magic link shows a button on GET, logs the customer in only on POST, and shows only their data", async () => {
     const ann = await customerWithProperty();
     await giveArea(ann.propertyId, [FUTURE]);
@@ -160,7 +217,8 @@ test("a magic link shows a button on GET, logs the customer in only on POST, and
 
     const redeemed = await post(agent, `/l/${token}`, `/l/${token}`, {});
     assert.strictEqual(redeemed.status, 302);
-    assert.strictEqual(redeemed.headers.location, "/requests");
+    assert.strictEqual(redeemed.headers.location, "/requests/new");
+    assert.match((await agent.get("/requests/new")).text, /View all my requests/);
     assert.match((await agent.get("/requests/new")).text, /12 Oak Street/);
     assert.doesNotMatch((await agent.get("/requests/new")).text, /9 Pine St/);
 
