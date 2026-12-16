@@ -152,7 +152,9 @@ test("a customer can ask for a day outside the area's list only by choosing 'Non
     await post(agent, "/properties/new", "/properties", { street: "5 Elm St", city: "Rexburg" });
     await giveArea(1, [FUTURE]);
     const off = daysAhead(45);
-    const ask = (fields) => post(agent, "/requests/new", "/requests", { serviceTypeId: 1, propertyId: 1, ...fields });
+    const ask = (fields) => {
+        return post(agent, "/requests/new", "/requests", { serviceTypeId: 1, propertyId: 1, ...fields });
+    };
 
     const form = (await agent.get("/requests/new")).text;
     assert.match(form, /None of these work for me/);

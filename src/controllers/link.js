@@ -37,7 +37,8 @@ export async function redeem(req, res) {
         id: user.id, email: null, role: "customer", displayName: user.displayName,
         customerId: link.customerId, companyId: user.companyId, via: "link",
     };
-    // Nothing pending to check on, so the likely reason for the visit is a new request; "My Requests" stays one click away.
+    // Nothing pending to check on, so the likely reason for the visit is a new request; "My Requests" stays one
+    // click away.
     const hasOpen = await ServiceRequest.hasOpenForCustomer(db, link.customerId);
     res.redirect(hasOpen ? "/requests" : "/requests/new");
 }

@@ -101,7 +101,10 @@ test("the form offers the property's area days, and a date field only inside the
     assert.ok(!page.text.includes(`value="${inDays(-4)}"`));
     assert.ok(!page.text.includes(`value="${inDays(5)}"`));
     assert.match(page.text, /None of these work for me/);
-    assert.match(page.text, /<div data-other-date>\s*<label for="otherDate">[^]*?<input id="otherDate" name="otherDate" type="date"/);
+    assert.match(
+        page.text,
+        /<div data-other-date>\s*<label for="otherDate">[^]*?<input id="otherDate" name="otherDate" type="date"/,
+    );
     assert.strictEqual(page.text.split('type="date"').length - 1, 1);
 });
 
