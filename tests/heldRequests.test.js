@@ -266,3 +266,15 @@ test("the match page offers the add-street form, filled from the import note's c
     assert.match(page.text, /name="city" maxlength="80" value="Idaho Falls"/);
     assert.match(page.text, /name="zip" maxlength="10" value="83402"/);
 });
+
+test("the add-street form is not offered for a customer who already has the street", async () => {
+    const { customerId } = await matchedRequest("Ann Lee", "12 Oak Street");
+    const other = await Customer.create(pool, 1, { name: "Ann Leeds", phone: "208-555-0188" });
+    const id = await unmatchedRequest({ name: "Ann Lee", phone: "", address: "12 Oak St" });
+    const agent = await staffAgent();
+
+    const page = await agent.get(`/staff/requests/${id}/match`);
+
+    assert.match(page.text, new RegExp(`name="customerId" value="${other}"`));
+    assert.doesNotMatch(page.text, new RegExp(`name="customerId" value="${customerId}"`));
+});

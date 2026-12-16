@@ -31,7 +31,9 @@
 <% if (customers.length > 0 && request.lead_address) { %>
     <h2>Or Add This Street to a Customer</h2>
     <p>Use this when the customer is on file but <%= request.lead_address %> is not one of their properties.</p>
-    <% customers.forEach((customer) => { %>
+    <% customers.filter((customer) => {
+        return customer.properties.every((property) => { return suggestedPropertyIds.has(property.id) === false; });
+    }).forEach((customer) => { %>
         <details>
             <summary><%= customer.name %> <%= customer.phone ?? "" %></summary>
             <form method="post" action="/staff/requests/<%= request.id %>/match/add-property">
