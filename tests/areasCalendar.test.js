@@ -254,3 +254,164 @@ test("assigning areas that already have the day is a harmless repeat, not an err
     assert.equal(res.status, 303);
     assert.deepEqual(await daysOf(areaId), [day]);
 });
+
+// The group a chip sits in is the cue for whether the area already has a day in the displayed month.
+function groupOf(html, id) {
+    const sections = html.split('<section class="area-chip-group"').slice(1);
+    const hit = sections.find((section) => {
+        return section.includes(`name="areaIds" value="${id}"`);
+    });
+    return hit?.match(/<h4[^>]*>([^<]+)<\/h4>/)?.[1];
+}
+
+test("areas with a day in the displayed month sit under Assigned, the rest under Not Yet Assigned", async () => {
+    const other = await Area.create(db.pool, 1, "South");
+    await Area.addDays(db.pool, 1, areaId, [day]);
+
+    const page = await staff.get(`/staff/areas?month=${month}`);
+
+    assert.equal(groupOf(page.text, areaId), "Assigned This Month");
+    assert.equal(groupOf(page.text, other), "Not Yet Assigned This Month");
+});
+
+test("the groups follow the displayed month, and an empty group says so", async () => {
+    await Area.addDays(db.pool, 1, areaId, [day]);
+    const [year, monthNumber] = month.split("-").map(Number);
+    const elsewhere = new Date(Date.UTC(year, monthNumber - 1 + 2, 1)).toISOString().slice(0, 7);
+
+    const page = await staff.get(`/staff/areas?month=${elsewhere}`);
+
+    assert.equal(groupOf(page.text, areaId), "Not Yet Assigned This Month");
+    assert.match(page.text, /No areas assigned this month\./);
+    assert.ok(page.text.includes('src="/js/keepPageState.js"'));
+});
+
+test("the filter box is offered but hidden until the script runs, and is never submitted", async () => {
+    const page = await staff.get(`/staff/areas?month=${month}`);
+
+    assert.match(page.text, /<div class="area-filter" data-area-filter hidden>/);
+    assert.match(page.text, /<label for="area-filter-input">Filter Areas by Name<\/label>/);
+    assert.ok(!/id="area-filter-input"[^>]*name=/.test(page.text));
+    assert.ok(page.text.includes('src="/js/areaChipFilter.js"'));
+});
+
+test("a day shows its first three areas and folds the rest into a show-more section", async () => {
+    const names = ["Delta", "Alpha", "Echo", "Bravo", "Charlie"];
+    for (const name of names) {
+        await Area.addDays(db.pool, 1, await Area.create(db.pool, 1, name), [day]);
+    }
+    await Area.addDays(db.pool, 1, areaId, [month + "-01"]);
+
+    const page = await staff.get(`/staff/areas?month=${month}`);
+    const cell = page.text.split(`data-drop-day="${day}"`)[1].split("</ol>")[0].split('<li class="calendar-day')[0];
+    const [shown, folded] = cell.split('<li class="calendar-more">');
+
+    assert.match(shown, /Alpha[\s\S]*Bravo[\s\S]*Charlie/);
+    assert.ok(!/Delta|Echo/.test(shown));
+    assert.match(folded, new RegExp(`<details id="more-${day}">`));
+    assert.match(folded, /Show 2 more/);
+    assert.match(folded, /Delta[\s\S]*Echo/);
+    assert.equal((cell.match(/data-assignment/g) ?? []).length, 5);
+});
+
+test("a day with three areas or fewer has no show-more section", async () => {
+    for (const name of ["Alpha", "Bravo"]) {
+        await Area.addDays(db.pool, 1, await Area.create(db.pool, 1, name), [day]);
+    }
+    await Area.addDays(db.pool, 1, areaId, [day]);
+
+    const page = await staff.get(`/staff/areas?month=${month}`);
+
+    assert.ok(!page.text.includes('class="calendar-more"'));
+    assert.ok(!page.text.includes(`id="more-${day}"`));
+});
+
+const thirdDay = new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10);
+
+test("several areas are assigned to several dates in one post", async () => {
+    const second = await Area.create(db.pool, 1, "South");
+
+    const res = await send(staff, ASSIGN, {
+        areaIds: [String(areaId), String(second)], days: [thirdDay, day, day], month,
+    });
+
+    assert.equal(res.status, 303);
+    assert.ok(res.headers.location.includes(`month=${day.slice(0, 7)}`));
+    assert.deepEqual(await daysOf(areaId), [day, thirdDay].sort());
+    assert.deepEqual(await daysOf(second), [day, thirdDay].sort());
+});
+
+test("the single date field still works alone, and joins the list when both are sent", async () => {
+    const second = await Area.create(db.pool, 1, "South");
+
+    await send(staff, ASSIGN, { areaIds: String(areaId), day, month });
+    await send(staff, ASSIGN, { areaIds: String(second), days: [thirdDay], day, month });
+
+    assert.deepEqual(await daysOf(areaId), [day]);
+    assert.deepEqual(await daysOf(second), [day, thirdDay].sort());
+});
+
+test("adding one area to several dates adds each once, and removing still takes exactly one date", async () => {
+    const action = "/staff/areas/calendar/days";
+
+    const added = await send(staff, action, { areaId, days: [day, thirdDay], month, operation: "add" });
+    assert.equal(added.status, 303);
+    assert.deepEqual(await daysOf(areaId), [day, thirdDay].sort());
+
+    const refused = await send(staff, action, { areaId, days: [day, thirdDay], month, operation: "remove" });
+    assert.equal(refused.status, 400);
+    assert.match(refused.text, /Choose one date to remove\./);
+    assert.deepEqual(await daysOf(areaId), [day, thirdDay].sort());
+
+    const removed = await send(staff, action, { areaId, day: thirdDay, month, operation: "remove" });
+    assert.equal(removed.status, 303);
+    assert.deepEqual(await daysOf(areaId), [day]);
+});
+
+test("one bad date refuses the whole submit, names the date, and keeps the list on the page", async () => {
+    const second = await Area.create(db.pool, 1, "South");
+
+    for (const [action, fields] of [
+        [ASSIGN, { areaIds: [String(areaId), String(second)] }],
+        ["/staff/areas/calendar/days", { areaId, operation: "add" }],
+    ]) {
+        const res = await send(staff, action, { ...fields, days: [day, "2020-01-01", thirdDay], month });
+
+        assert.equal(res.status, 400);
+        assert.match(res.text, /2020-01-01: Choose a date that is today or later\./);
+        assert.ok(res.text.includes(`name="days" value="${thirdDay}"`));
+    }
+
+    assert.deepEqual(await daysOf(areaId), []);
+    assert.deepEqual(await daysOf(second), []);
+});
+
+test("a move still takes exactly one day, and too many dates or assignments are refused", async () => {
+    await Area.addDays(db.pool, 1, areaId, [day]);
+
+    const move = await send(staff, ASSIGN, { areaIds: String(areaId), fromDay: day, days: [later, thirdDay], month });
+    assert.equal(move.status, 400);
+    assert.match(move.text, /Choose one day to move to\./);
+    assert.deepEqual(await daysOf(areaId), [day]);
+
+    const manyDates = Array.from({ length: 32 }, (_, index) => {
+        return new Date(Date.now() + (index + 1) * 86400000).toISOString().slice(0, 10);
+    });
+    const tooManyDates = await send(staff, ASSIGN, { areaIds: String(areaId), days: manyDates, month });
+    assert.equal(tooManyDates.status, 400);
+    assert.match(tooManyDates.text, /at most 31 dates/);
+
+    const manyAreas = Array.from({ length: 40 }, (_, index) => {
+        return String(index + 1);
+    });
+    const tooManyPairs = await send(staff, ASSIGN, { areaIds: manyAreas, days: manyDates.slice(0, 30), month });
+    assert.equal(tooManyPairs.status, 400);
+    assert.match(tooManyPairs.text, /at most 1000 assignments/);
+});
+
+test("both forms offer the date list and load its script", async () => {
+    const page = await staff.get(`/staff/areas?month=${month}`);
+
+    assert.equal((page.text.match(/data-date-list/g) ?? []).length, 2);
+    assert.ok(page.text.includes('src="/js/dateList.js"'));
+});

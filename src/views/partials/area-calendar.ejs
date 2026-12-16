@@ -1,3 +1,4 @@
+<% const DAY_LIMIT = 3; %>
 <details class="area-calendar areas-section"<%= calendarOpen ? " open" : "" %>>
     <summary><h2 id="calendar-heading">Area Calendar</h2></summary>
     <nav class="workflow-actions" aria-label="Calendar Month">
@@ -24,6 +25,7 @@
                 </select>
                 <label for="calendar-day">Date</label>
                 <input id="calendar-day" name="day" type="date" min="<%= minDay %>" max="<%= maxDay %>" value="<%= values.operation === 'add' ? values.day : '' %>" required>
+                <%- include("area-calendar-dates") %>
                 <button type="submit" class="secondary">Add Assignment</button>
             </form>
         </details>
@@ -39,21 +41,44 @@
                 <%- include("rebooking-context") %>
                 <input type="hidden" name="month" value="<%= calendar.month %>">
                 <input type="hidden" name="fromDay" value="">
-                <fieldset>
+                <fieldset class="area-picker">
                     <legend>Areas</legend>
-                    <ul class="area-chips">
-                        <% areas.forEach((area) => { %>
-                            <li>
-                                <label data-area-chip data-area-id="<%= area.id %>">
-                                    <input type="checkbox" name="areaIds" value="<%= area.id %>"<%= pickedAreas.includes(String(area.id)) ? " checked" : "" %>>
-                                    <%= area.name %>
-                                </label>
-                            </li>
-                        <% }); %>
-                    </ul>
+                    <div class="area-filter" data-area-filter hidden>
+                        <label for="area-filter-input">Filter Areas by Name</label>
+                        <input id="area-filter-input" type="search" autocomplete="off" placeholder="Start typing an area name">
+                        <p data-area-filter-status role="status" aria-live="polite"></p>
+                    </div>
+                    <% const inMonth = new Set(calendar.days.flatMap((date) => {
+                        return date.areas.map((area) => {
+                            return String(area.id);
+                        });
+                    })); %>
+                    <% [
+                        { heading: "Assigned This Month", id: "chips-assigned", empty: "No areas assigned this month.", items: areas.filter((area) => { return inMonth.has(String(area.id)); }) },
+                        { heading: "Not Yet Assigned This Month", id: "chips-unassigned", empty: "Every area has a day this month.", items: areas.filter((area) => { return !inMonth.has(String(area.id)); }) },
+                    ].forEach((group) => { %>
+                        <section class="area-chip-group" aria-labelledby="<%= group.id %>">
+                            <h4 id="<%= group.id %>"><%= group.heading %></h4>
+                            <% if (group.items.length === 0) { %>
+                                <p data-area-group-empty><%= group.empty %></p>
+                            <% } else { %>
+                                <ul class="area-chips">
+                                    <% group.items.forEach((area) => { %>
+                                        <li>
+                                            <label data-area-chip data-area-id="<%= area.id %>">
+                                                <input type="checkbox" name="areaIds" value="<%= area.id %>"<%= pickedAreas.includes(String(area.id)) ? " checked" : "" %>>
+                                                <%= area.name %>
+                                            </label>
+                                        </li>
+                                    <% }); %>
+                                </ul>
+                            <% } %>
+                        </section>
+                    <% }); %>
                 </fieldset>
                 <label for="assign-day">Date</label>
                 <input id="assign-day" name="day" type="date" min="<%= minDay %>" max="<%= maxDay %>" value="<%= values.areaIds !== undefined && !values.fromDay ? values.day : '' %>" required>
+                <%- include("area-calendar-dates") %>
                 <button type="submit" class="secondary">Assign Selected Areas</button>
                 <p data-drag-hint hidden>Drag ticked areas onto a day below. Drag an area's assignment, or a date that has areas, to move it to another day.</p>
             </form>
@@ -72,23 +97,26 @@
                     <% if (date.day === calendar.today) { %><span>Today</span><% } %>
                 </a>
                 <% if (date.areas.length > 0) { %>
+                    <% const shownAreas = date.areas.slice(0, DAY_LIMIT), moreAreas = date.areas.slice(DAY_LIMIT); %>
                     <ul class="calendar-assignments">
-                        <% date.areas.forEach((area) => { %>
-                            <li<%- date.day >= minDay && date.day <= maxDay ? ` data-assignment data-area-id="${area.id}" data-from-day="${date.day}"` : "" %>>
-                                <a href="/staff/areas/<%= area.id %><%= rebookingContext?.query ?? '' %>"><%= area.name %></a>
-                                <% if (date.day >= minDay && date.day <= maxDay) { %>
-                                    <form method="post" action="/staff/areas/calendar/days">
-                                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                                        <%- include("rebooking-context") %>
-                                        <input type="hidden" name="month" value="<%= calendar.month %>">
-                                        <input type="hidden" name="areaId" value="<%= area.id %>">
-                                        <input type="hidden" name="day" value="<%= date.day %>">
-                                        <input type="hidden" name="operation" value="remove">
-                                        <button type="submit" class="secondary" aria-label="Remove <%= area.name %> from <%= date.label %>">Remove</button>
-                                    </form>
-                                <% } %>
-                            </li>
+                        <% shownAreas.forEach((area) => { %>
+                            <%- include("area-calendar-row", { date, area }) %>
                         <% }); %>
+                        <% if (moreAreas.length > 0) { %>
+                            <li class="calendar-more">
+                                <details id="more-<%= date.day %>">
+                                    <summary>
+                                        <span class="calendar-more-closed">Show <%= moreAreas.length %> more<span class="visually-hidden"> areas on <%= date.label %></span></span>
+                                        <span class="calendar-more-open">Show fewer</span>
+                                    </summary>
+                                    <ul class="calendar-assignments">
+                                        <% moreAreas.forEach((area) => { %>
+                                            <%- include("area-calendar-row", { date, area }) %>
+                                        <% }); %>
+                                    </ul>
+                                </details>
+                            </li>
+                        <% } %>
                     </ul>
                 <% } %>
             </li>

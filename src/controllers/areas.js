@@ -45,12 +45,44 @@ async function listPage(req, res, { errors = [], values = {}, status = 200, cale
     const maxDay = context ? [horizon, `${context.year}-12-31`].sort()[0] : horizon;
     res.status(status).render("staff/areas", {
         title: "Areas", areas, errors, values, rebookingContext: context,
-        calendar: areaCalendar(month, assignments, today), minDay, maxDay,
+        calendar: areaCalendar(month, assignments, today), minDay, maxDay, dayLabel,
         calendarOpen: calendarOpen || req.query.calendar === "open",
         calendarUrl: (selectedMonth) => {
             return listLocation(req, selectedMonth, true);
         },
     });
+}
+
+// The dates a calendar form sent: the `days` list (one hidden field per chosen date) and the single `day` field, which
+// is also the whole answer when scripts are off. Duplicates are dropped and the dates come back in order.
+function chosenDays(body) {
+    return [...new Set([].concat(body.days ?? [], body.day ?? []).filter((value) => {
+        return typeof value === "string" && value !== "";
+    }))].sort();
+}
+
+// The first problem with the chosen dates, or null. Every date must be one staff may change today and, during
+// rebooking setup, in the selected year. With several dates the message names the one that failed.
+function daysProblem(days, context) {
+    if (days.length === 0) {
+        return validatePreferredDate("");
+    }
+
+    if (days.length > Area.MAX_BULK_DAYS) {
+        return `Choose at most ${Area.MAX_BULK_DAYS} dates at a time.`;
+    }
+
+    for (const day of days) {
+        const problem = validatePreferredDate(day)
+            ?? (context && !day.startsWith(`${context.year}-`)
+                ? `Choose service days in ${context.year} for this rebooking setup.` : null);
+
+        if (problem) {
+            return days.length > 1 ? `${day}: ${problem}` : problem;
+        }
+    }
+
+    return null;
 }
 
 // Both calendar layouts submit the same explicit add/remove actions, with no script dependency.
@@ -60,13 +92,12 @@ export async function editCalendarDay(req, res) {
     if (!area) {
         throw notFound();
     }
-    const day = typeof req.body.day === "string" ? req.body.day : "";
-    const error = validatePreferredDate(day);
+    const days = chosenDays(req.body);
+    const day = days[0] ?? "";
     const context = contextFrom(req);
-    const errors = error ? [error] : [];
-    if (context && !day.startsWith(`${context.year}-`)) {
-        errors.push(`Choose service days in ${context.year} for this rebooking setup.`);
-    }
+    const problem = req.body.operation === "remove" && days.length > 1
+        ? "Choose one date to remove." : daysProblem(days, context);
+    const errors = problem ? [problem] : [];
     if (!["add", "remove"].includes(req.body.operation)) {
         errors.push("Choose whether to add or remove an assignment.");
     }
@@ -74,7 +105,7 @@ export async function editCalendarDay(req, res) {
         return listPage(req, res, { errors, values: req.body, status: 400, calendarOpen: true });
     }
     if (req.body.operation === "add") {
-        await Area.addDays(req.app.locals.db, companyOf(req), area.id, [day]);
+        await Area.addDays(req.app.locals.db, companyOf(req), area.id, days);
     } else if (!await Area.removeDay(req.app.locals.db, companyOf(req), area.id, day)) {
         return listPage(req, res, {
             errors: ["That assignment was already removed. Refresh and try again."], status: 400, calendarOpen: true,
@@ -89,13 +120,12 @@ export async function editCalendarDay(req, res) {
 export async function assignCalendarDays(req, res) {
     const db = req.app.locals.db;
     const ids = [...new Set([].concat(req.body.areaIds ?? []).map(parseId).filter(Boolean))];
-    const day = typeof req.body.day === "string" ? req.body.day : "";
+    const days = chosenDays(req.body);
+    const day = days[0] ?? "";
     const fromDay = typeof req.body.fromDay === "string" ? req.body.fromDay : "";
     const moving = fromDay !== "";
     const context = contextFrom(req);
     const errors = [];
-    const dayError = validatePreferredDate(day);
-    const fromError = moving ? validatePreferredDate(fromDay) : null;
 
     if (ids.length === 0) {
         errors.push("Choose at least one area.");
@@ -103,14 +133,18 @@ export async function assignCalendarDays(req, res) {
         errors.push(`Choose at most ${Area.MAX_BULK_AREAS} areas at a time.`);
     }
 
-    if (dayError || fromError) {
-        errors.push(dayError ?? fromError);
-    } else if (moving && fromDay === day) {
-        errors.push("Choose a different day to move to.");
-    } else if (context && ![day, ...(moving ? [fromDay] : [])].every((chosen) => {
-        return chosen.startsWith(`${context.year}-`);
-    })) {
-        errors.push(`Choose service days in ${context.year} for this rebooking setup.`);
+    if (moving && days.length !== 1) {
+        errors.push("Choose one day to move to.");
+    } else {
+        const problem = daysProblem(moving ? [...days, fromDay] : days, context);
+
+        if (problem) {
+            errors.push(problem);
+        } else if (moving && fromDay === day) {
+            errors.push("Choose a different day to move to.");
+        } else if (ids.length * days.length > Area.MAX_BULK_ASSIGNMENTS) {
+            errors.push(`Choose fewer areas or dates: at most ${Area.MAX_BULK_ASSIGNMENTS} assignments at a time.`);
+        }
     }
 
     if (errors.length > 0) {
@@ -119,7 +153,7 @@ export async function assignCalendarDays(req, res) {
 
     const changed = moving
         ? (await Area.moveAreasToDay(db, companyOf(req), ids, fromDay, day)).length
-        : await Area.assignAreasToDay(db, companyOf(req), ids, day);
+        : await Area.assignAreasToDays(db, companyOf(req), ids, days);
 
     if (changed === 0) {
         return listPage(req, res, {

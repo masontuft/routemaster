@@ -453,23 +453,105 @@ article p:last-child {
     font-weight: var(--weight-strong);
 }
 
+/* Forms and fieldsets are capped at --form-width globally; the area box should be as wide as the calendar below it. */
+#assign-areas-form,
+.area-picker {
+    max-inline-size: none;
+}
+
+#assign-areas-form input[type="date"] {
+    max-inline-size: var(--form-width);
+}
+
+.area-picker {
+    inline-size: 100%;
+    box-sizing: border-box;
+    min-inline-size: 0;
+}
+
+.area-filter input[type="search"] {
+    inline-size: 100%;
+    max-inline-size: var(--form-width);
+}
+
+.area-filter p {
+    margin-block: var(--space-1) var(--space-2);
+}
+
+.date-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: var(--space-2) 0;
+    padding: 0;
+}
+
+.date-chips li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-bg);
+}
+
+.date-chips li + li {
+    margin-block-start: 0;
+}
+
+.date-list p {
+    margin-block: var(--space-1);
+}
+
+.area-chip-group {
+    inline-size: 100%;
+    box-sizing: border-box;
+    margin-block-end: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-control);
+}
+
+.area-chip-group h4,
+.area-chip-group p {
+    margin-block: 0 var(--space-2);
+}
+
 .area-chips {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
     list-style: none;
+    margin: 0;
     padding: 0;
 }
 
-.area-chips label {
+/* base.css puts a top margin on every li after the first; in a wrapping row that lifts the first chip above the rest. */
+.area-chips li + li {
+    margin-block-start: 0;
+}
+
+/* Beats the global 44px checkbox-label target so the chips stay compact; 2rem is still well above the 24px minimum. */
+.area-chip-group .area-chips label {
+    margin: 0;
+    min-block-size: 2rem;
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    min-block-size: var(--target-min);
-    padding: var(--space-2) var(--space-3);
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-control);
     background: var(--color-bg);
+    font-size: 0.875rem;
+}
+
+.area-chip-group .area-chips input[type="checkbox"] {
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin-inline-end: 0;
 }
 
 .area-chips label[draggable="true"],
@@ -552,6 +634,29 @@ article p:last-child {
     background: var(--color-bg);
     padding: var(--space-2);
     margin-block-start: var(--space-2);
+}
+
+/* The "show more" row is a wrapper, not an area, so it gets no card of its own. */
+.calendar-assignments > .calendar-more {
+    border: 0;
+    background: none;
+    padding: 0;
+}
+
+.calendar-more summary {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--target-min);
+    cursor: pointer;
+}
+
+.calendar-more-open,
+.calendar-more details[open] .calendar-more-closed {
+    display: none;
+}
+
+.calendar-more details[open] .calendar-more-open {
+    display: inline;
 }
 
 .calendar-assignments form {
